@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Comured Admin — Tablas
+   ========================================================================== */
+
+/* ---------- Tabla principal ---------- */
+.table-wrap {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  overflow: hidden;
+  max-width: 100%;
+}
+table { width: 100%; border-collapse: collapse; }
+thead { background: var(--color-sand); }
+th, td { padding: 14px 12px; text-align: left; border-bottom: 1px solid var(--color-border); }
+th {
+  color: var(--color-muted-foreground);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 800;
+  font-family: var(--font-serif);
+  white-space: nowrap;
+}
+td {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 200px;
+}
+tbody tr {
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+tbody tr:hover { background: var(--color-sand); }
+tbody tr.row-selected { background: oklch(0.95 0.04 75); border-left: 3px solid var(--color-primary); }
+tbody tr:last-child td { border-bottom: none; }
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+/* ---------- Toggle en celdas de tabla ---------- */
+.toggle-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.toggle-cell .toggle-checkbox {
+  display: none;
+}
+.toggle-cell .toggle-checkbox + .toggle-slider {
+  position: relative;
+  display: inline-block;
+  width: 36px;
+  height: 20px;
+  background: var(--color-muted);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.toggle-cell .toggle-checkbox:checked + .toggle-slider {
+  background: var(--color-primary);
+}
+.toggle-cell .toggle-slider::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--transition-fast);
+}
+.toggle-cell .toggle-checkbox:checked + .toggle-slider::after {
+  transform: translateX(16px);
+}
+
+/* ---------- Avatar en tabla ---------- */
+.avatar-cell {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
+}
+
+/* ---------- Estado/badge en tabla ---------- */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.status-badge.success { background: oklch(0.94 0.12 145); color: oklch(0.45 0.16 145); }
+.status-badge.destructive { background: oklch(0.95 0.12 27); color: var(--color-destructive); }
+.status-badge.muted { background: var(--color-muted); color: var(--color-muted-foreground); }

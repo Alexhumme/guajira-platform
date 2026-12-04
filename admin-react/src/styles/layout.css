@@ -1,0 +1,244 @@
+/* ==========================================================================
+   Comured Admin — Layout (Shell, Sidebar, Main Panel, Header)
+   ========================================================================== */
+
+/* Shell principal */
+.app-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  min-height: 100vh;
+  background: linear-gradient(135deg, var(--color-sand) 0%, var(--color-background) 100%);
+}
+
+/* ---------- Sidebar ---------- */
+.sidebar-card {
+  padding: 0;
+  background: var(--color-card);
+  border-right: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.sidebar-inner {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Marca */
+.brand-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: 0;
+}
+.brand-mark {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-lg);
+  display: grid;
+  place-items: center;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-weight: 800;
+  font-size: 1.1rem;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+}
+.brand-text { display: flex; flex-direction: column; }
+.brand-text .eyebrow {
+  margin: 0;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-primary);
+  font-weight: 800;
+  font-family: var(--font-serif);
+}
+.brand-text h2 {
+  margin: 2px 0 0;
+  font-size: 1.05rem;
+  font-family: var(--font-serif);
+  color: var(--color-foreground);
+}
+
+/* Perfil de usuario en sidebar */
+.user-profile {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-sand);
+  cursor: pointer;
+  transition: background var(--transition-fast);
+  flex-shrink: 0;
+}
+.user-profile:hover {
+  background: var(--color-sand-dark);
+}
+.profile-info { display: flex; align-items: center; gap: 10px; }
+.profile-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+.profile-name { font-size: 0.92rem; font-weight: 700; color: var(--color-foreground); font-family: var(--font-serif); }
+.profile-role { font-size: 0.7rem; color: var(--color-muted-foreground); text-transform: uppercase; letter-spacing: 0.08em; }
+
+/* Categorías y navegación */
+.nav-category {
+  margin: 8px 12px 4px;
+}
+.nav-category-title {
+  margin: 0 0 8px;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--color-muted-foreground);
+  font-weight: 800;
+  font-family: var(--font-serif);
+}
+
+.nav-list { display: grid; gap: 6px; margin: 0 12px 0; }
+
+.nav-scroll {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-bottom: 4px;
+}
+
+.nav-item {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  padding: 9px 14px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: all var(--transition-fast);
+  position: relative;
+  overflow: hidden;
+}
+.nav-item svg { flex-shrink: 0; color: var(--color-muted-foreground); transition: color var(--transition-fast), transform var(--transition-fast); }
+.nav-item:hover {
+  background: var(--color-sand);
+  color: var(--color-primary);
+  border-color: var(--color-clay-soft);
+  transform: translateX(3px);
+}
+.nav-item:hover svg { color: var(--color-primary); transform: scale(1.1); }
+.nav-item.active {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+.nav-item.active svg { color: var(--color-primary-foreground); }
+
+.nav-divider {
+  height: 1px;
+  background: var(--color-border);
+  margin: 12px;
+}
+
+/* Botón cerrar sesión */
+.logout-button {
+  margin: 12px 16px;
+  width: auto;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-muted-foreground);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: all var(--transition-fast);
+  flex-shrink: 0;
+}
+.logout-button:hover {
+  background: var(--color-destructive);
+  color: var(--color-card);
+  border-color: var(--color-destructive);
+  transform: translateY(-1px);
+}
+.logout-button svg { color: var(--color-muted-foreground); transition: color var(--transition-fast); }
+.logout-button:hover svg { color: var(--color-card); }
+
+/* ---------- Main panel ---------- */
+.main-panel {
+  padding: 24px;
+  display: grid;
+  gap: 20px;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+}
+
+/* ---------- Header ---------- */
+.hero-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+  padding: 24px 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.header-left { display: flex; flex-direction: column; gap: 6px; }
+.header-eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-family: var(--font-serif);
+}
+.hero-card h1 {
+  margin: 0;
+  font-size: 1.9rem;
+  font-family: var(--font-serif);
+  color: var(--color-foreground);
+}
+.hero-card p {
+  margin: 4px 0 0;
+  color: var(--color-muted-foreground);
+  font-size: 0.95rem;
+}
+.header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--color-sand);
+  color: var(--color-primary);
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  border: 1px solid var(--color-clay-soft);
+}

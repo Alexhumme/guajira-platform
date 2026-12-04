@@ -1,5 +1,6 @@
 import type { ColumnDefinition, SectionKey } from '../types'
-import type { ReactNode } from 'react'
+import { createElement, type ReactNode } from 'react'
+import { ToggleCell } from './ToggleCell'
 
 type EntityTableProps = {
   rows: Record<string, unknown>[]
@@ -26,6 +27,12 @@ export function EntityTable({
 }: EntityTableProps) {
   function renderCell(column: ColumnDefinition, row: Record<string, unknown>) {
     const value = row[column.key]
+
+    // Si es booleano, renderizar como toggle
+    if (typeof value === 'boolean') {
+      return createElement(ToggleCell, { value })
+    }
+
     if (currentSectionKey === 'miembros' && column.key === 'avatar_dir') {
       const src = String(row.avatar_dir ?? '')
       const resolvedSrc = src ? resolveApiPath(src) : ''

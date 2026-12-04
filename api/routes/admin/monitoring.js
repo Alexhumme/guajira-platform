@@ -26,12 +26,17 @@ function buildIndicatorList(data) {
   ];
 }
 
+/**
+ * Ejecuta una consulta de forma segura. Si falla, devuelve [] y loguea el error.
+ * No propaga el error para no romper todo el endpoint.
+ */
 async function safeQuery(pool, sql, params = [], label) {
   try {
     const [rows] = await pool.query(sql, params);
     return rows;
   } catch (err) {
-    console.error(`[MONITORING ERROR] ${label}:`, err.message);
+    console.error(`[MONITORING:${label}] SQL ERROR:`, err.message);
+    console.error(`[MONITORING:${label}] SQL:`, sql);
     return [];
   }
 }
@@ -97,12 +102,17 @@ router.get('/comunidades', async (req, res, next) => {
 
     res.json(result);
   } catch (err) {
+    console.error('[MONITORING:list] ERROR:', err.message);
     next(err);
   }
 });
 
 router.get('/comunidades/:id', async (req, res, next) => {
+  const startTime = Date.now();
   try {
+    const id = req.params.id;
+
+    // 1. Comunidad base
     const [rows] = await pool.query(
       `SELECT
         c.id_comunidad,
@@ -121,13 +131,14 @@ router.get('/comunidades/:id', async (req, res, next) => {
       JOIN municipio m ON m.id_municipio = c.id_municipio
       JOIN departamento d ON d.id_departamento = m.id_departamento
       WHERE c.id_comunidad = ?`,
-      [req.params.id]
+      [id]
     );
 
     if (!rows.length) {
       return res.status(404).json({ message: 'Comunidad no encontrada' });
     }
 
+    // 2. Género
     const [genderRows] = await pool.query(
       `SELECT
         COUNT(*) AS miembro_count,
@@ -137,9 +148,18 @@ router.get('/comunidades/:id', async (req, res, next) => {
         SUM(CASE WHEN genero IS NOT NULL AND TRIM(genero) != '' AND LOWER(TRIM(genero)) NOT IN ('masculino', 'femenino') THEN 1 ELSE 0 END) AS otros_count
       FROM miembro
       WHERE id_comunidad = ?`,
-      [req.params.id]
+      [id]
     );
 
+    const genderRow = genderRows[0] || {
+      miembro_count: 0,
+      masculino_count: 0,
+      femenino_count: 0,
+      sin_genero_count: 0,
+      otros_count: 0,
+    };
+
+    // 3. Conteo general
     const [countsRows] = await pool.query(
       `SELECT
         COALESCE(COUNT(DISTINCT cm.id_comunidad_media), 0) AS media_count,
@@ -158,7 +178,7 @@ router.get('/comunidades/:id', async (req, res, next) => {
       LEFT JOIN ruta rta ON rta.id_comunidad = c.id_comunidad
       WHERE c.id_comunidad = ?
       GROUP BY c.id_comunidad`,
-      [req.params.id]
+      [id]
     );
 
     const counts = countsRows[0] || {
@@ -170,23 +190,14 @@ router.get('/comunidades/:id', async (req, res, next) => {
       lider_count: 0,
     };
 
-    const genderRow = genderRows[0] || {
-      miembro_count: 0,
-      masculino_count: 0,
-      femenino_count: 0,
-      sin_genero_count: 0,
-      otros_count: 0,
-    };
-
-    const [mediaRows] = await safeQuery(
-      pool,
+    // 4. Media
+    const [mediaRows] = await pool.query(
       `SELECT id_comunidad_media, media_dir, \`index\` FROM comunidad_media WHERE id_comunidad = ? ORDER BY \`index\` ASC`,
-      [req.params.id],
-      'media'
+      [id]
     );
 
-    const [posts] = await safeQuery(
-      pool,
+    // 5. Posts
+    const [posts] = await pool.query(
       `SELECT
         p.id_post,
         p.descripcion,
@@ -198,12 +209,11 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE m.id_comunidad = ?
       ORDER BY p.fecha_registro DESC
       LIMIT 3`,
-      [req.params.id],
-      'posts'
+      [id]
     );
 
-    const [productos] = await safeQuery(
-      pool,
+    // 6. Productos
+    const [productos] = await pool.query(
       `SELECT
         pr.id_producto,
         pr.nombre,
@@ -216,12 +226,11 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE m.id_comunidad = ?
       ORDER BY pr.fecha_registro DESC
       LIMIT 3`,
-      [req.params.id],
-      'productos'
+      [id]
     );
 
-    const [rutas] = await safeQuery(
-      pool,
+    // 7. Rutas
+    const [rutas] = await pool.query(
       `SELECT
         id_ruta,
         nombre,
@@ -237,12 +246,11 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE id_comunidad = ?
       ORDER BY fecha_registro DESC
       LIMIT 3`,
-      [req.params.id],
-      'rutas'
+      [id]
     );
 
-    const [redes] = await safeQuery(
-      pool,
+    // 8. Redes
+    const [redes] = await pool.query(
       `SELECT
         id_red_comunidad,
         red_social,
@@ -252,12 +260,11 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE id_comunidad = ?
       ORDER BY red_social ASC
       LIMIT 3`,
-      [req.params.id],
-      'redes'
+      [id]
     );
 
-    const [miembros] = await safeQuery(
-      pool,
+    // 9. Miembros (todos, con indicador de líder)
+    const [miembros] = await pool.query(
       `SELECT
         m.id_miembro,
         m.nombres,
@@ -271,8 +278,7 @@ router.get('/comunidades/:id', async (req, res, next) => {
       JOIN rol r ON r.id_rol = m.rol_id
       WHERE m.id_comunidad = ?
       ORDER BY es_lider DESC, m.nombres ASC`,
-      [req.params.id],
-      'miembros'
+      [id]
     );
 
     const context = {
@@ -289,6 +295,8 @@ router.get('/comunidades/:id', async (req, res, next) => {
       level: getMaturityLevel(score),
       indicators: indicators.map(({ key, label, ok }) => ({ key, label, ok })),
     };
+
+    console.log(`[MONITORING:detail] Comunidad ${id} procesada en ${Date.now() - startTime}ms`);
 
     res.json({
       profile: context,
@@ -351,7 +359,12 @@ router.get('/comunidades/:id', async (req, res, next) => {
       maturity,
     });
   } catch (err) {
-    next(err);
+    console.error(`[MONITORING:detail:${req.params.id}] FATAL:`, err.message);
+    console.error('[MONITORING:detail] Stack:', err.stack);
+    res.status(500).json({
+      message: 'Error interno del servidor al cargar detalle de comunidad',
+      error: process.env.NODE_ENV === 'production' ? err.message : String(err),
+    });
   }
 });
 

@@ -1,0 +1,15 @@
+/* ==========================================================================
+   Comured Admin — Hoja de estilos principal
+   Importa todos los módulos de estilos en orden de dependencia
+   ========================================================================== */
+
+@import './variables.css';
+@import './reset.css';
+@import './layout.css';
+@import './components.css';
+@import './forms.css';
+@import './tables.css';
+@import './modal.css';
+@import './monitoring.css';
+@import './auth.css';
+@import './responsive.css';

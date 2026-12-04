@@ -12,6 +12,7 @@ import {
   UserCircle2,
   Users,
 } from 'lucide-react'
+import { ToggleCell } from '../components/ToggleCell'
 import type { SectionDefinition, SectionCategory } from '../types'
 import { formatCurrency, formatDate } from './utils'
 
@@ -38,12 +39,7 @@ export const sections: SectionDefinition[] = [
       { key: 'nombre', label: 'Comunidad' },
       { key: 'municipio', label: 'Municipio' },
       { key: 'numero_contacto', label: 'Contacto' },
-      { key: 'visibilidad', label: 'Visibilidad', render: (row) => {
-          return createElement('span', {
-            className: row.visibilidad ? 'badge success' : 'badge destructive',
-            style: { },
-          })
-        }, },
+      { key: 'visibilidad', label: 'Visibilidad', render: (row) => createElement(ToggleCell, { value: row.visibilidad }) },
     ],
     formFields: [
       { key: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -325,7 +321,7 @@ export const sections: SectionDefinition[] = [
     columns: [
       { key: 'id_admin', label: 'ID' },
       { key: 'username', label: 'Usuario' },
-      { key: 'active', label: 'Activo', render: (row) => (row.active ? 'Sí' : 'No') },
+      { key: 'active', label: 'Activo', render: (row) => createElement(ToggleCell, { value: row.active }) },
     ],
     formFields: [
       { key: 'username', label: 'Usuario', type: 'text', required: true },

@@ -1,0 +1,170 @@
+/* ==========================================================================
+   Comured Admin — Formularios (Campos, Toggle, Select, etc.)
+   ========================================================================== */
+
+/* Campos base */
+.field { display: grid; gap: 6px; color: var(--color-foreground); font-size: 0.85rem; font-weight: 600; }
+.field label { font-weight: 700; }
+.field input, .field textarea, .field select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+  background: var(--color-card);
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  outline: none;
+  border-color: var(--color-ring);
+  box-shadow: 0 0 0 3px oklch(0.47 0.17 27 / 0.15);
+}
+.field textarea { min-height: 100px; resize: vertical; }
+.checkbox-field { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+.checkbox-field input { margin: 0; cursor: pointer; }
+
+/* ---------- Formularios en filas múltiples ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.form-field-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.form-field-wrap .field {
+  margin-bottom: 0;
+}
+.form-field-wrap .field input,
+.form-field-wrap .field select,
+.form-field-wrap .field textarea {
+  width: 100%;
+}
+.form-field-full {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Toggle button (visibilidad, activo, etc.) ---------- */
+.toggle-checkbox {
+  display: none;
+}
+.toggle-checkbox + .toggle-slider {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  background: var(--color-muted);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.toggle-checkbox:checked + .toggle-slider {
+  background: var(--color-primary);
+}
+.toggle-slider::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--transition-fast);
+}
+.toggle-checkbox:checked + .toggle-slider::after {
+  transform: translateX(20px);
+}
+
+.toggle-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+/* ---------- Select de género ---------- */
+.field select {
+  cursor: pointer;
+}
+
+/* ---------- Media field con contenedor fijo ---------- */
+.media-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.media-field .media-methods {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.media-field input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+.media-field input[type="file"]:hover {
+  border-color: var(--color-primary);
+}
+.media-field .direct-resource-preview {
+  margin-top: 10px;
+  position: relative;
+}
+.media-field img,
+.media-field video {
+  max-width: 200px;
+  max-height: 200px;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: #000;
+}
+.media-field .direct-resource-preview img {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+}
+.media-field .nested-list-item img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+.nested-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  background: var(--color-card);
+  transition: all var(--transition-fast);
+}
+
+/* ---------- Avatar circular ---------- */
+.avatar-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--color-border);
+  background: var(--color-muted);
+  margin: 0 auto 12px;
+  display: block;
+}
+
+/* ---------- Datalist sugerencias ---------- */
+datalist {
+  font-size: 0.85rem;
+}
