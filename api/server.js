@@ -11,6 +11,9 @@ const MySQLStore = require('connect-mysql2')(session);
 const app = express();
 const PORT = process.env.PORT || 5000;
 
+// Trust proxy (Hostinger usa reverse proxy/hcdn)
+app.set('trust proxy', 1);
+
 // Middlewares de seguridad
 app.use(helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' }
@@ -103,6 +106,20 @@ app.use(session({
         maxAge: 1000 * 60 * 60 * 8
     }
 }));
+
+// Debug temporal de sesión
+app.use((req, res, next) => {
+  const oldEnd = res.end;
+  res.end = function(chunk, encoding) {
+    const sid = req.sessionID || '(no sessionID)';
+    const adminId = req.session && req.session.adminId ? req.session.adminId : '(none)';
+    const incomingCookie = req.headers.cookie ? req.headers.cookie.substring(0, 80) + '...' : '(none)';
+    const setCookie = res.get('set-cookie') ? 'SI' : 'NO';
+    console.log(`[SESSION-DEBUG] ${req.method} ${req.path} | sid: ${sid} | adminId: ${adminId} | incoming: ${incomingCookie} | set-cookie: ${setCookie}`);
+    oldEnd.call(this, chunk, encoding);
+  };
+  next();
+});
 
 // Static assets
 app.use('', require('./routes/health'));

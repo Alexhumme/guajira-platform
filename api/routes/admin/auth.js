@@ -45,6 +45,19 @@ router.post('/login', async (req, res, next) => {
       const admin = refreshedRows[0];
       req.session.adminId = admin.id_admin;
       req.session.username = admin.username;
+
+      // Forzar Set-Cookie si express-session no lo envía (fallback por proxy/CDN)
+      const cookieOpts1 = [
+        `comured.sid=${req.sessionID}`,
+        'Path=/',
+        'HttpOnly',
+        'SameSite=None',
+        'Secure',
+        'Max-Age=' + (1000 * 60 * 60 * 8),
+        process.env.COOKIE_DOMAIN ? 'Domain=' + process.env.COOKIE_DOMAIN : ''
+      ].filter(Boolean).join('; ');
+      res.set('Set-Cookie', cookieOpts1);
+
       return res.json({ message: 'Login ok', username: admin.username });
     }
 
@@ -64,11 +77,36 @@ router.post('/login', async (req, res, next) => {
       const refreshedAdmin = refreshedRows[0];
       req.session.adminId = refreshedAdmin.id_admin;
       req.session.username = refreshedAdmin.username;
+
+      // Forzar Set-Cookie si express-session no lo envía (fallback por proxy/CDN)
+      const cookieOpts2 = [
+        `comured.sid=${req.sessionID}`,
+        'Path=/',
+        'HttpOnly',
+        'SameSite=None',
+        'Secure',
+        'Max-Age=' + (1000 * 60 * 60 * 8),
+        process.env.COOKIE_DOMAIN ? 'Domain=' + process.env.COOKIE_DOMAIN : ''
+      ].filter(Boolean).join('; ');
+      res.set('Set-Cookie', cookieOpts2);
+
       return res.json({ message: 'Login ok', username: refreshedAdmin.username });
     }
 
     req.session.adminId = admin.id_admin;
     req.session.username = admin.username;
+
+    // Forzar Set-Cookie si express-session no lo envía (fallback por proxy/CDN)
+    const cookieOpts = [
+      `comured.sid=${req.sessionID}`,
+      'Path=/',
+      'HttpOnly',
+      'SameSite=None',
+      'Secure',
+      'Max-Age=' + (1000 * 60 * 60 * 8),
+      process.env.COOKIE_DOMAIN ? 'Domain=' + process.env.COOKIE_DOMAIN : ''
+    ].filter(Boolean).join('; ');
+    res.set('Set-Cookie', cookieOpts);
 
     return res.json({ message: 'Login ok', username: admin.username });
   } catch (err) {
