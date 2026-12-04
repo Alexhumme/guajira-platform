@@ -77,6 +77,8 @@ testDatabaseConnection();
 
 // Session setup (MySQL store)
 
+const isSecure = process.env.NODE_ENV === 'production' || process.env.SECURE_COOKIES === 'true';
+
 app.use(session({
     key: 'comured.sid',
     secret: process.env.SESSION_SECRET || 'dev_secret_change_me',
@@ -95,8 +97,9 @@ app.use(session({
     }),
     cookie: {
         httpOnly: true,
-        sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'none',           // obligatorio para fetch cross-origin con credentials
+        secure: isSecure,           // true en HTTPS (producción)
+        domain: process.env.COOKIE_DOMAIN || undefined, // ej: .appsennovaguajira.com
         maxAge: 1000 * 60 * 60 * 8
     }
 }));
