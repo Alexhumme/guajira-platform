@@ -12,92 +12,27 @@ import {
   UserCircle2,
   Users,
 } from 'lucide-react'
-import type { SectionDefinition } from '../types'
+import type { SectionDefinition, SectionCategory } from '../types'
 import { formatCurrency, formatDate } from './utils'
 
-// Configuración central de las secciones del panel para que sea fácil extender CRUDs y formularios.
+// Categoría de la sección para agrupar en el menú de navegación
+export const CATEGORY_LABELS: Record<SectionCategory, { label: string; icon: LucideIcon }> = {
+  gestion: { label: 'Gestión', icon: Building2 },
+  contenido: { label: 'Contenido', icon: FileText },
+  territorio: { label: 'Territorio', icon: MapPin },
+  sistema: { label: 'Sistema', icon: ShieldCheck },
+}
+
+// Configuración central de las secciones del panel
 export const sections: SectionDefinition[] = [
-  {
-    key: 'monitoring',
-    label: 'Monitoreo',
-    endpoint: '/api/monitoring/comunidades',
-    description: 'Madurez de marca y perfil comunitario.',
-    icon: LayoutGrid,
-    entityIdKey: 'id_comunidad',
-    columns: [
-      { key: 'nombre', label: 'Comunidad' },
-      { key: 'municipio', label: 'Municipio' },
-      { key: 'departamento', label: 'Departamento' },
-      { key: 'maturity_score', label: 'Madurez' },
-    ],
-    formFields: [],
-    canMutate: false,
-    emptyMessage: 'No hay comunidades para monitorear.',
-  },
-  {
-    key: 'roles',
-    label: 'Roles',
-    endpoint: '/api/roles',
-    description: 'Roles del sistema administrativo.',
-    icon: ShieldCheck,
-    entityIdKey: 'id_rol',
-    columns: [
-      { key: 'id_rol', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [
-      { key: 'nombre', label: 'Nombre', type: 'text', required: true },
-    ],
-  },
-  {
-    key: 'tipos',
-    label: 'Tipos de producto',
-    endpoint: '/api/tipos-producto',
-    description: 'Clasificación de productos.',
-    icon: Briefcase,
-    entityIdKey: 'id_tipo_producto',
-    columns: [
-      { key: 'id_tipo_producto', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
-  },
-  {
-    key: 'departamentos',
-    label: 'Departamentos',
-    endpoint: '/api/departamentos',
-    description: 'Territorio institucional.',
-    icon: MapPin,
-    entityIdKey: 'id_departamento',
-    columns: [
-      { key: 'id_departamento', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
-  },
-  {
-    key: 'municipios',
-    label: 'Municipios',
-    endpoint: '/api/municipios',
-    description: 'Municipios por departamento.',
-    icon: Compass,
-    entityIdKey: 'id_municipio',
-    columns: [
-      { key: 'id_municipio', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-      { key: 'departamento', label: 'Departamento' },
-    ],
-    formFields: [
-      { key: 'nombre', label: 'Nombre', type: 'text', required: true },
-      { key: 'id_departamento', label: 'Departamento', type: 'select', required: true, optionSource: '/api/departamentos' },
-    ],
-  },
+  // ---------- GESTIÓN ----------
   {
     key: 'comunidades',
     label: 'Comunidades',
     endpoint: '/api/comunidades',
     description: 'Comunidades visibles y registradas.',
     icon: Building2,
+    category: 'gestion',
     entityIdKey: 'id_comunidad',
     columns: [
       { key: 'nombre', label: 'Comunidad' },
@@ -105,7 +40,7 @@ export const sections: SectionDefinition[] = [
       { key: 'numero_contacto', label: 'Contacto' },
       { key: 'visibilidad', label: 'Visibilidad', render: (row) => {
           return createElement('span', {
-            className: row.visibilidad ? 'pill checked' : 'pill cancel',
+            className: row.visibilidad ? 'badge success' : 'badge destructive',
             style: { },
           })
         }, },
@@ -132,6 +67,7 @@ export const sections: SectionDefinition[] = [
     endpoint: '/api/asociaciones',
     description: 'Organizaciones, comunidades vinculadas y representantes.',
     icon: Handshake,
+    category: 'gestion',
     entityIdKey: 'id_asociacion',
     columns: [
       { key: 'nombre', label: 'Asociación' },
@@ -171,20 +107,17 @@ export const sections: SectionDefinition[] = [
     endpoint: '/api/miembros',
     description: 'Personas asociadas a comunidades.',
     icon: Users,
+    category: 'gestion',
     entityIdKey: 'id_miembro',
     columns: [
-      {
-        key: 'avatar_dir',
-        label: 'Avatar',
-        render: (row) => {
+      { key: 'avatar_dir', label: 'Avatar', render: (row) => {
           const src = String(row.avatar_dir ?? '')
           return src ? createElement('img', {
             src,
             alt: 'Avatar',
             style: { width: 32, height: 32, borderRadius: '999px', objectFit: 'cover' },
           }) : '—'
-        },
-      },
+        }, },
       { key: 'nombres', label: 'Nombre' },
       { key: 'comunidad', label: 'Comunidad' },
       { key: 'rol', label: 'Rol' },
@@ -206,29 +139,12 @@ export const sections: SectionDefinition[] = [
     ],
   },
   {
-    key: 'admins',
-    label: 'Administradores',
-    endpoint: '/api/admins',
-    description: 'Usuarios internos del panel.',
-    icon: UserCircle2,
-    entityIdKey: 'id_admin',
-    columns: [
-      { key: 'id_admin', label: 'ID' },
-      { key: 'username', label: 'Usuario' },
-      { key: 'active', label: 'Activo', render: (row) => (row.active ? 'Sí' : 'No') },
-    ],
-    formFields: [
-      { key: 'username', label: 'Usuario', type: 'text', required: true },
-      { key: 'password', label: 'Contraseña', type: 'password', required: true },
-      { key: 'active', label: 'Activo', type: 'checkbox', defaultValue: true },
-    ],
-  },
-  {
     key: 'productos',
     label: 'Productos',
     endpoint: '/api/productos',
     description: 'Inventario y visibilidad.',
     icon: Briefcase,
+    category: 'gestion',
     entityIdKey: 'id_producto',
     columns: [
       { key: 'nombre', label: 'Producto' },
@@ -249,10 +165,11 @@ export const sections: SectionDefinition[] = [
   },
   {
     key: 'rutas',
-    label: 'Rutas',
+    label: 'Rutas turísticas',
     endpoint: '/api/rutas',
     description: 'Rutas de turismo comunitario.',
     icon: Compass,
+    category: 'gestion',
     entityIdKey: 'id_ruta',
     columns: [
       { key: 'nombre', label: 'Ruta' },
@@ -272,25 +189,15 @@ export const sections: SectionDefinition[] = [
       { key: 'fecha_registro', label: 'Fecha de registro', type: 'date' },
     ],
   },
-  {
-    key: 'categorias',
-    label: 'Categorías turísticas',
-    endpoint: '/api/categorias-turisticas',
-    description: 'Etiquetas para el turismo.',
-    icon: Sparkles,
-    entityIdKey: 'id_categoria_turistica',
-    columns: [
-      { key: 'id_categoria_turistica', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
-  },
+
+  // ---------- CONTENIDO ----------
   {
     key: 'posts',
     label: 'Posts',
     endpoint: '/api/posts',
     description: 'Contenido publicado por la comunidad.',
     icon: FileText,
+    category: 'contenido',
     entityIdKey: 'id_post',
     columns: [
       { key: 'miembro', label: 'Miembro' },
@@ -306,4 +213,127 @@ export const sections: SectionDefinition[] = [
       { key: 'likes', label: 'Likes', type: 'number' },
     ],
   },
+  {
+    key: 'categorias',
+    label: 'Categorías turísticas',
+    endpoint: '/api/categorias-turisticas',
+    description: 'Etiquetas para el turismo.',
+    icon: Sparkles,
+    category: 'contenido',
+    entityIdKey: 'id_categoria_turistica',
+    columns: [
+      { key: 'id_categoria_turistica', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
+  {
+    key: 'tipos',
+    label: 'Tipos de producto',
+    endpoint: '/api/tipos-producto',
+    description: 'Clasificación de productos.',
+    icon: Briefcase,
+    category: 'contenido',
+    entityIdKey: 'id_tipo_producto',
+    columns: [
+      { key: 'id_tipo_producto', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
+
+  // ---------- TERRITORIO ----------
+  {
+    key: 'departamentos',
+    label: 'Departamentos',
+    endpoint: '/api/departamentos',
+    description: 'Territorio institucional.',
+    icon: MapPin,
+    category: 'territorio',
+    entityIdKey: 'id_departamento',
+    columns: [
+      { key: 'id_departamento', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
+  {
+    key: 'municipios',
+    label: 'Municipios',
+    endpoint: '/api/municipios',
+    description: 'Municipios por departamento.',
+    icon: Compass,
+    category: 'territorio',
+    entityIdKey: 'id_municipio',
+    columns: [
+      { key: 'id_municipio', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+      { key: 'departamento', label: 'Departamento' },
+    ],
+    formFields: [
+      { key: 'nombre', label: 'Nombre', type: 'text', required: true },
+      { key: 'id_departamento', label: 'Departamento', type: 'select', required: true, optionSource: '/api/departamentos' },
+    ],
+  },
+
+  // ---------- SISTEMA ----------
+  {
+    key: 'monitoring',
+    label: 'Monitoreo',
+    endpoint: '/api/monitoring/comunidades',
+    description: 'Madurez de marca y perfil comunitario.',
+    icon: LayoutGrid,
+    category: 'sistema',
+    entityIdKey: 'id_comunidad',
+    columns: [
+      { key: 'nombre', label: 'Comunidad' },
+      { key: 'municipio', label: 'Municipio' },
+      { key: 'departamento', label: 'Departamento' },
+      { key: 'maturity_score', label: 'Madurez' },
+    ],
+    formFields: [],
+    canMutate: false,
+    emptyMessage: 'No hay comunidades para monitorear.',
+  },
+  {
+    key: 'roles',
+    label: 'Roles',
+    endpoint: '/api/roles',
+    description: 'Roles del sistema administrativo.',
+    icon: ShieldCheck,
+    category: 'sistema',
+    entityIdKey: 'id_rol',
+    columns: [
+      { key: 'id_rol', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
+  {
+    key: 'admins',
+    label: 'Administradores',
+    endpoint: '/api/admins',
+    description: 'Usuarios internos del panel.',
+    icon: UserCircle2,
+    category: 'sistema',
+    entityIdKey: 'id_admin',
+    columns: [
+      { key: 'id_admin', label: 'ID' },
+      { key: 'username', label: 'Usuario' },
+      { key: 'active', label: 'Activo', render: (row) => (row.active ? 'Sí' : 'No') },
+    ],
+    formFields: [
+      { key: 'username', label: 'Usuario', type: 'text', required: true },
+      { key: 'password', label: 'Contraseña', type: 'password', required: true },
+      { key: 'active', label: 'Activo', type: 'checkbox', defaultValue: true },
+    ],
+  },
 ]
+
+// Secciones agrupadas por categoría (orden de visualización en el menú)
+export const sectionsByCategory: Record<SectionCategory, SectionDefinition[]> = {
+  gestion: sections.filter((s) => s.category === 'gestion'),
+  contenido: sections.filter((s) => s.category === 'contenido'),
+  territorio: sections.filter((s) => s.category === 'territorio'),
+  sistema: sections.filter((s) => s.category === 'sistema'),
+}

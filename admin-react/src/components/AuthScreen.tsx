@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 
 // Pantalla de acceso reutilizable para el panel admin.
 type AuthScreenProps = {
@@ -17,8 +18,13 @@ export function AuthScreen({ username, password, error, onUsernameChange, onPass
   return (
     <div className="auth-screen">
       <div className="auth-card">
-        <p className="eyebrow">Comured admin</p>
-        <h1>Iniciar sesión</h1>
+        <div className="brand-box">
+          <div className="brand-mark">C</div>
+          <div className="brand-text">
+            <p className="eyebrow">Comured admin</p>
+            <h1>Iniciar sesión</h1>
+          </div>
+        </div>
         <p>Accede con tu usuario y contraseña del panel administrativo.</p>
         <form onSubmit={onSubmit} className="auth-form">
           <input value={username} onChange={(event) => onUsernameChange(event.target.value)} placeholder="Usuario" required />
@@ -29,7 +35,9 @@ export function AuthScreen({ username, password, error, onUsernameChange, onPass
             </button>
           </div>
           {error ? <p className="auth-error">{error}</p> : null}
-          <button type="submit">Entrar</button>
+          <button type="submit">
+            <ShieldCheck size={16} /> Entrar
+          </button>
         </form>
       </div>
     </div>

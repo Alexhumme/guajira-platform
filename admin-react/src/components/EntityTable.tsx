@@ -47,32 +47,35 @@ export function EntityTable({
             {columns.map((column) => (
               <th key={column.key}>{column.label}</th>
             ))}
-            <th>Acciones</th>
+            <th style={{ width: 150 }}>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {rows.length ? rows.map((row, index) => (
-            <tr key={`${String(row[entityIdKey] ?? index)}`}>
-              {columns.map((column) => (
-                <td key={column.key}>{renderCell(column, row)}</td>
-              ))}
-              <td>
-                <div className="row-actions">
-                  {currentSectionKey === 'posts' && onViewPost ? (
-                    <button className="secondary-action" type="button" onClick={() => onViewPost(row)}>
-                      Ver
+          {rows.length ? rows.map((row, index) => {
+            const id = String(row[entityIdKey] ?? index)
+            return (
+              <tr key={id} className={index % 2 === 0 ? 'even-row' : ''}>
+                {columns.map((column) => (
+                  <td key={column.key}>{renderCell(column, row)}</td>
+                ))}
+                <td>
+                  <div className="row-actions">
+                    {currentSectionKey === 'posts' && onViewPost ? (
+                      <button className="btn btn-ghost btn-sm" type="button" onClick={() => onViewPost(row)} title="Ver detalles">
+                        Ver
+                      </button>
+                    ) : null}
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => onEdit(row)} title="Editar">
+                      Editar
                     </button>
-                  ) : null}
-                  <button className="secondary-action" type="button" onClick={() => onEdit(row)}>
-                    Editar
-                  </button>
-                  <button className="danger-action" type="button" onClick={() => onDelete(row)}>
-                    Eliminar
-                  </button>
-                </div>
-              </td>
-            </tr>
-          )) : (
+                    <button className="btn btn-destructive btn-sm" type="button" onClick={() => onDelete(row)} title="Eliminar">
+                      Eliminar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            )
+          }) : (
             <tr>
               <td colSpan={columns.length + 1} className="empty-row">
                 No hay registros para mostrar.

@@ -10,15 +10,20 @@ type ListToolbarProps = {
 export function ListToolbar({ title, subtitle, query, onQueryChange, onAdd, canAdd = true }: ListToolbarProps) {
   return (
     <div className="panel-toolbar">
-      <div>
+      <div className="panel-toolbar-left">
         <h3>{title}</h3>
         <p className="panel-subtitle">{subtitle}</p>
       </div>
       <div className="toolbar-actions">
-        <input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Buscar en la tabla" />
+        <input
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          placeholder="Buscar en la tabla…"
+          aria-label="Buscar"
+        />
         {canAdd && onAdd ? (
-          <button className="primary-action" type="button" onClick={onAdd}>
-            Agregar
+          <button className="btn btn-primary" type="button" onClick={onAdd}>
+            Agregar nuevo
           </button>
         ) : null}
       </div>

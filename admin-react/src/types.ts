@@ -1,6 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 
 export type FieldType = 'text' | 'number' | 'textarea' | 'checkbox' | 'date' | 'select' | 'password' | 'media' | 'subcrud'
+
+export type SectionCategory = 'gestion' | 'contenido' | 'territorio' | 'sistema'
 
 export type FormField = {
   key: string
@@ -22,8 +25,6 @@ export type FormField = {
   uploadEndpoint?: string
 }
 
-import type { ReactNode } from 'react'
-
 export type ColumnDefinition = {
   key: string
   label: string
@@ -37,10 +38,29 @@ export type SectionDefinition = {
   description: string
   icon: LucideIcon
   entityIdKey: string
+  category: SectionCategory
   canMutate?: boolean
   columns: ColumnDefinition[]
   formFields: FormField[]
   emptyMessage?: string
 }
 
-export type SectionKey = 'monitoring' | 'roles' | 'tipos' | 'departamentos' | 'municipios' | 'comunidades' | 'asociaciones' | 'miembros' | 'admins' | 'productos' | 'rutas' | 'categorias' | 'posts'
+export type SectionKey =
+  | 'monitoring'
+  | 'roles'
+  | 'tipos'
+  | 'departamentos'
+  | 'municipios'
+  | 'comunidades'
+  | 'asociaciones'
+  | 'miembros'
+  | 'admins'
+  | 'productos'
+  | 'rutas'
+  | 'categorias'
+  | 'posts'
+
+export type AuthUser = {
+  id_admin?: number
+  username?: string
+}

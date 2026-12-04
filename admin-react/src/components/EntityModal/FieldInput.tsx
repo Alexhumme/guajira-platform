@@ -10,17 +10,13 @@ type FieldInputProps = {
 
 export function FieldInput({ field, value, options, onChange }: FieldInputProps) {
   const labelText = field.required ? field.label : `${field.label} (opcional)`
-  const baseProps = {
-    id: field.key,
-    required: field.required,
-    placeholder: field.placeholder ?? labelText,
-  }
+  const isRequired = field.required ? ' *' : ''
 
   if (field.type === 'textarea') {
     return (
       <label className="field" htmlFor={field.key}>
-        <span>{labelText}</span>
-        <textarea {...baseProps} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
+        <span>{labelText}{isRequired}</span>
+        <textarea {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
       </label>
     )
   }
@@ -28,8 +24,8 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
   if (field.type === 'select') {
     return (
       <label className="field" htmlFor={field.key}>
-        <span>{labelText}</span>
-        <select {...baseProps} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)}>
+        <span>{labelText}{isRequired}</span>
+        <select {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)}>
           <option value="">Selecciona una opción</option>
           {options.map((option) => (
             <option key={option.value} value={option.value}>
@@ -53,13 +49,8 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
   if (field.type === 'date') {
     return (
       <label className="field" htmlFor={field.key}>
-        <span>{labelText}</span>
-        <input
-          {...baseProps}
-          type="date"
-          value={String(value ?? '')}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <span>{labelText}{isRequired}</span>
+        <input {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} type="date" value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
       </label>
     )
   }
@@ -67,26 +58,16 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
   if (field.type === 'number') {
     return (
       <label className="field" htmlFor={field.key}>
-        <span>{labelText}</span>
-        <input
-          {...baseProps}
-          type="number"
-          value={String(value ?? '')}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        <span>{labelText}{isRequired}</span>
+        <input {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} type="number" value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
       </label>
     )
   }
 
   return (
     <label className="field" htmlFor={field.key}>
-      <span>{labelText}</span>
-      <input
-        {...baseProps}
-        type={field.type === 'password' ? 'password' : 'text'}
-        value={String(value ?? '')}
-        onChange={(event) => onChange(event.target.value)}
-      />
+      <span>{labelText}{isRequired}</span>
+      <input {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} type={field.type === 'password' ? 'password' : 'text'} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
     </label>
   )
 }

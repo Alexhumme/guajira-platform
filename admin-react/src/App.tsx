@@ -12,7 +12,7 @@ import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
 import { useAuthState, useSectionData } from './lib/hooks'
 import { formatValue } from './lib/utils'
-import { sections } from './lib/sections'
+import { sections, sectionsByCategory } from './lib/sections'
 import type { SectionDefinition, SectionKey } from './types'
 
 type ModalState = {
@@ -31,6 +31,7 @@ export default function App() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
+  const [authUser, setAuthUser] = useState<{ username?: string; id_admin?: number } | null>(null)
   const [modalState, setModalState] = useState<ModalState>({ open: false, mode: 'create' })
   const [submitting, setSubmitting] = useState(false)
   const [previewPost, setPreviewPost] = useState<Record<string, unknown> | null>(null)
@@ -58,8 +59,10 @@ export default function App() {
         return
       }
 
+      const data = await response.json()
       setPassword('')
       setAuthState('authenticated')
+      setAuthUser({ username: data.username ?? username, id_admin: data.id_admin })
     } catch {
       setLoginError('No se pudo conectar con el backend.')
     }
@@ -74,6 +77,7 @@ export default function App() {
       setAuthState('guest')
       setQuery('')
       setPassword('')
+      setAuthUser(null)
     }
   }
 
@@ -206,9 +210,14 @@ export default function App() {
     return (
       <div className="auth-screen">
         <div className="auth-card">
-          <p className="eyebrow">Panel administrativo</p>
-          <h1>Verificando sesión...</h1>
-          <p>Comprobando tu acceso al panel React.</p>
+          <div className="brand-box">
+            <div className="brand-mark">C</div>
+            <div className="brand-text">
+              <p className="eyebrow">Panel administrativo</p>
+              <h1>Verificando sesión…</h1>
+            </div>
+          </div>
+          <p>Comprobando tu acceso al panel.</p>
         </div>
       </div>
     )
@@ -231,15 +240,17 @@ export default function App() {
     <div className="app-shell">
       <Sidebar
         sections={sections}
+        sectionsByCategory={sectionsByCategory}
         activeSection={activeSection}
         onSelect={setActiveSection}
         onLogout={handleLogout}
+        user={authUser}
       />
 
       <main className="main-panel">
-        <HeaderPanel section={currentSection} recordsCount={rowsBySection[currentSection.key]?.length ?? 0} />
+        <HeaderPanel section={currentSection} recordsCount={rowsBySection[currentSection.key]?.length ?? 0} user={authUser} />
 
-        <section className="panel-card">
+        <section className="panel-card fade-in">
           <ListToolbar
             title={currentSection.label}
             subtitle="Datos en vivo desde las rutas del backend."
@@ -255,7 +266,7 @@ export default function App() {
 
           {loading ? (
             <div className="empty-state">
-              <Loader2 className="spin" size={18} /> Cargando datos del panel...
+              <Loader2 className="spin" size={18} /> Cargando datos del panel…
             </div>
           ) : currentSection.key === 'monitoring' ? (
             <MonitoringView rows={visibleRows} emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'} />
