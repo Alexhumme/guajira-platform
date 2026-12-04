@@ -1149,8 +1149,56 @@ tbody tr:hover td { background: var(--color-sand); }
   display: block;
 }
 
-/* ---------- Select de género ---------- */
-.field select {
+/* ---------- Toggle button (visibilidad) ---------- */
+.toggle-checkbox {
+  display: none;
+}
+.toggle-checkbox + .toggle-slider {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+  background: var(--color-muted);
+  border-radius: 999px;
   cursor: pointer;
+  transition: background var(--transition-fast);
+}
+.toggle-checkbox:checked + .toggle-slider {
+  background: var(--color-primary);
+}
+.toggle-slider::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform var(--transition-fast);
+}
+.toggle-checkbox:checked + .toggle-slider::after {
+  transform: translateX(20px);
+}
+
+/* ---------- Subcrud en grilla (redes sociales) ---------- */
+.subcrud-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.subcrud-grid-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.subcrud-grid-item .field {
+  margin-bottom: 0;
+}
+
+/* ---------- Datalist sugerencias ---------- */
+datalist {
+  font-size: 0.85rem;
 }
 

@@ -14,6 +14,7 @@ export type FormField = {
   placeholder?: string
   options?: Array<{ value: string; label: string }>
   optionSource?: string
+  suggestions?: string[]
   nestedEndpoint?: string
   nestedCollectionKey?: string
   nestedListKey?: string

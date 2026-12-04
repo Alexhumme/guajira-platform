@@ -39,9 +39,16 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
 
   if (field.type === 'checkbox') {
     return (
-      <label className="field checkbox-field" htmlFor={field.key}>
-        <input type="checkbox" checked={Boolean(value)} onChange={(event) => onChange(event.target.checked)} />
-        <span>{labelText}</span>
+      <label className="field toggle-field" htmlFor={field.key}>
+        <input
+          id={field.key}
+          type="checkbox"
+          className="toggle-checkbox"
+          checked={Boolean(value)}
+          onChange={(event) => onChange(event.target.checked)}
+        />
+        <span className="toggle-slider" aria-checked={Boolean(value)} role="switch"></span>
+        <span>{labelText}{isRequired}</span>
       </label>
     )
   }
@@ -67,7 +74,20 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
   return (
     <label className="field" htmlFor={field.key}>
       <span>{labelText}{isRequired}</span>
-      <input {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }} type={field.type === 'password' ? 'password' : 'text'} value={String(value ?? '')} onChange={(event) => onChange(event.target.value)} />
+      <input
+        {...{ id: field.key, required: field.required, placeholder: field.placeholder ?? labelText }}
+        type={field.type === 'password' ? 'password' : 'text'}
+        list={field.suggestions ? `datalist-${field.key}` : undefined}
+        value={String(value ?? '')}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {field.suggestions && (
+        <datalist id={`datalist-${field.key}`}>
+          {field.suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
+      )}
     </label>
   )
 }

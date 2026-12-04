@@ -246,9 +246,17 @@ router.get('/comunidades/:id', async (req, res, next) => {
       [req.params.id]
     );
 
+    const genderRow = genderRows[0] || {
+      miembro_count: 0,
+      masculino_count: 0,
+      femenino_count: 0,
+      sin_genero_count: 0,
+      otros_count: 0,
+    };
+
     const context = {
       ...rows[0],
-      ...genderRows[0],
+      ...genderRow,
       ...counts,
     };
 
@@ -305,14 +313,14 @@ router.get('/comunidades/:id', async (req, res, next) => {
         es_lider: Boolean(m.es_lider),
       })),
       gender: {
-        masculino: Number(genderRows[0].masculino_count) || 0,
-        femenino: Number(genderRows[0].femenino_count) || 0,
-        otros: Number(genderRows[0].otros_count) || 0,
-        sin_genero: Number(genderRows[0].sin_genero_count) || 0,
-        total: Number(genderRows[0].miembro_count) || 0,
+        masculino: Number(genderRow.masculino_count) || 0,
+        femenino: Number(genderRow.femenino_count) || 0,
+        otros: Number(genderRow.otros_count) || 0,
+        sin_genero: Number(genderRow.sin_genero_count) || 0,
+        total: Number(genderRow.miembro_count) || 0,
       },
       counts: {
-        miembros: Number(genderRows[0].miembro_count) || 0,
+        miembros: Number(genderRow.miembro_count) || 0,
         fotos: Number(counts.media_count) || 0,
         redes: Number(counts.redes_count) || 0,
         posts: Number(counts.posts_count) || 0,

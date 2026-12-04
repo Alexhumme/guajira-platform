@@ -35,32 +35,49 @@ export function SubcrudField({ field, items, draft, optionsByField, onDraftChang
         <h4>{labelText}</h4>
         <p>Agrega y administra los registros vinculados.</p>
       </div>
-      <div className="subcrud-fields">
+      <div className="subcrud-fields subcrud-grid">
         {field.nestedFields?.map((nestedField) => (
-          <label key={nestedField.key} className="field nested-field" htmlFor={`${field.key}-${nestedField.key}`}>
-            <span>{nestedField.label}</span>
-            {nestedField.type === 'select' ? (
-              <select
-                id={`${field.key}-${nestedField.key}`}
-                value={String(draft[nestedField.key] ?? '')}
-                onChange={(event) => onDraftChange(nestedField.key, event.target.value)}
-              >
-                <option value="">Selecciona una opción</option>
-                {(optionsByField[nestedField.key] ?? nestedField.options ?? []).map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            ) : (
-              <input
-                id={`${field.key}-${nestedField.key}`}
-                placeholder={nestedField.placeholder ?? nestedField.label}
-                value={String(draft[nestedField.key] ?? '')}
-                onChange={(event) => onDraftChange(nestedField.key, event.target.value)}
-              />
-            )}
-          </label>
+          <div key={nestedField.key} className="subcrud-grid-item">
+            <label className="field nested-field" htmlFor={`${field.key}-${nestedField.key}`}>
+              <span>{nestedField.label}</span>
+              {nestedField.type === 'select' ? (
+                <select
+                  id={`${field.key}-${nestedField.key}`}
+                  value={String(draft[nestedField.key] ?? '')}
+                  onChange={(event) => onDraftChange(nestedField.key, event.target.value)}
+                >
+                  <option value="">Selecciona una opción</option>
+                  {(optionsByField[nestedField.key] ?? nestedField.options ?? []).map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+              ) : nestedField.type === 'text' && nestedField.suggestions ? (
+                <>
+                  <input
+                    id={`${field.key}-${nestedField.key}`}
+                    placeholder={nestedField.placeholder ?? nestedField.label}
+                    value={String(draft[nestedField.key] ?? '')}
+                    list={`datalist-${field.key}-${nestedField.key}`}
+                    onChange={(event) => onDraftChange(nestedField.key, event.target.value)}
+                  />
+                  <datalist id={`datalist-${field.key}-${nestedField.key}`}>
+                    {nestedField.suggestions.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                </>
+              ) : (
+                <input
+                  id={`${field.key}-${nestedField.key}`}
+                  placeholder={nestedField.placeholder ?? nestedField.label}
+                  value={String(draft[nestedField.key] ?? '')}
+                  onChange={(event) => onDraftChange(nestedField.key, event.target.value)}
+                />
+              )}
+            </label>
+          </div>
         ))}
-        <button type="button" className="secondary-action" onClick={onAdd}>
+        <button type="button" className="secondary-action" onClick={onAdd} style={{ gridColumn: '1 / -1' }}>
           Agregar {field.label}
         </button>
       </div>

@@ -55,7 +55,7 @@ export const sections: SectionDefinition[] = [
       { key: 'visibilidad', label: 'Visible', type: 'checkbox', defaultValue: true },
       { key: 'media', label: 'Recursos', type: 'media', nestedEndpoint: '/api/comunidades', nestedCollectionKey: 'media', nestedListKey: 'id_comunidad_media', allowUpload: true, allowUrl: true, allowExisting: true, existingSource: '/api/comunidades/uploads' },
       { key: 'redes', label: 'Redes sociales', type: 'subcrud', nestedEndpoint: '/api/comunidades', nestedCollectionKey: 'redes', nestedListKey: 'id_red_comunidad', nestedFields: [
-        { key: 'red_social', label: 'Red social', type: 'text', required: true },
+        { key: 'red_social', label: 'Red social', type: 'text', required: true, suggestions: ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'WhatsApp', 'YouTube', 'Twitter', 'Página web'] },
         { key: 'usuario', label: 'Usuario', type: 'text' },
         { key: 'link', label: 'Enlace', type: 'text' },
       ], existingSource: '/api/comunidades/{id_comunidad}/redes' },
@@ -95,7 +95,7 @@ export const sections: SectionDefinition[] = [
         { key: 'id_miembro', label: 'Miembro', type: 'select', required: true, optionSource: '/api/miembros' },
       ] },
       { key: 'redes', label: 'Redes sociales', type: 'subcrud', nestedEndpoint: '/api/asociaciones', nestedCollectionKey: 'redes', nestedListKey: 'id_red_asociacion', nestedFields: [
-        { key: 'red_social', label: 'Red social', type: 'text', required: true },
+        { key: 'red_social', label: 'Red social', type: 'text', required: true, suggestions: ['Facebook', 'Instagram', 'TikTok', 'LinkedIn', 'WhatsApp', 'YouTube', 'Twitter', 'Página web'] },
         { key: 'usuario', label: 'Usuario', type: 'text' },
         { key: 'link', label: 'Enlace', type: 'text' },
       ] },
