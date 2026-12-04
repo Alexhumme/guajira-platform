@@ -22,7 +22,7 @@ type MonitoringDetail = {
   productos?: { id: string; nombre: string; precio: number; descripcion?: string; miembro: string }[]
   rutas?: { id: string; nombre: string; descripcion?: string; duracion?: string; distancia?: string; dificultad?: string; tipo_experiencia?: string; portada?: string | null }[]
   redes?: { id: string; red_social: string; usuario?: string; link?: string }[]
-  lideres?: { id: string | number; nombre: string; contacto?: string; correo?: string; rol: string }[]
+  miembros?: { id: string | number; nombre: string; cedula?: string; contacto?: string; correo?: string; rol: string; estado?: string; es_lider: boolean }[]
   counts: Record<string, number>
   maturity: {
     score: number
@@ -267,7 +267,7 @@ export function MonitoringView({ rows, emptyMessage }: { rows: Record<string, un
                 </div>
               ) : null}
 
-              {/* Miembros y líderes */}
+              {/* Miembros y liderazgo */}
               <div className="monitoring-section">
                 <h4 className="section-title">Miembros y liderazgo</h4>
                 <div className="monitoring-members">
@@ -277,17 +277,17 @@ export function MonitoringView({ rows, emptyMessage }: { rows: Record<string, un
                   </div>
                 </div>
 
-                {detail.lideres && detail.lideres.length > 0 ? (
-                  <div className="leaders-list">
-                    <h5 className="section-subtitle">Líderes comunitarios</h5>
+                {detail.miembros && detail.miembros.length > 0 ? (
+                  <div className="members-list">
+                    <h5 className="section-subtitle">Miembros de la comunidad</h5>
                     <div className="preview-list">
-                      {detail.lideres.map((lider) => (
-                        <div key={lider.id} className="preview-item">
+                      {detail.miembros.map((m) => (
+                        <div key={m.id} className="preview-item member-item">
                           <div className="preview-meta">
-                            <div className="preview-title">{lider.nombre}</div>
+                            <div className="preview-title">{m.nombre}</div>
                             <div className="preview-sub">
-                              <span className="role-chip">{lider.rol}</span>
-                              {lider.contacto && <span>{lider.contacto}</span>}
+                              {m.es_lider ? <span className="role-chip leader-chip">Líder</span> : <span className="role-chip">{m.rol}</span>}
+                              {m.contacto && <span>{m.contacto}</span>}
                             </div>
                           </div>
                         </div>

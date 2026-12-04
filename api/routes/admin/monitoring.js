@@ -229,17 +229,20 @@ router.get('/comunidades/:id', async (req, res, next) => {
       [req.params.id]
     );
 
-    const [lideres] = await pool.query(
+    const [miembros] = await pool.query(
       `SELECT
         m.id_miembro,
         m.nombres,
         m.numero_contacto,
         m.correo_contacto,
-        r.nombre AS rol_nombre
+        m.cedula,
+        m.status,
+        r.nombre AS rol_nombre,
+        CASE WHEN LOWER(r.nombre) LIKE '%lider%' THEN 1 ELSE 0 END AS es_lider
       FROM miembro m
       JOIN rol r ON r.id_rol = m.rol_id
-      WHERE m.id_comunidad = ? AND LOWER(r.nombre) LIKE '%lider%'
-      ORDER BY m.nombres ASC`,
+      WHERE m.id_comunidad = ?
+      ORDER BY es_lider DESC, m.nombres ASC`,
       [req.params.id]
     );
 
@@ -291,12 +294,15 @@ router.get('/comunidades/:id', async (req, res, next) => {
         usuario: r.usuario,
         link: r.link,
       })),
-      lideres: lideres.map((l) => ({
-        id: l.id_miembro,
-        nombre: l.nombres,
-        contacto: l.numero_contacto,
-        correo: l.correo_contacto,
-        rol: l.rol_nombre,
+      miembros: miembros.map((m) => ({
+        id: m.id_miembro,
+        nombre: m.nombres,
+        cedula: m.cedula,
+        contacto: m.numero_contacto,
+        correo: m.correo_contacto,
+        rol: m.rol_nombre,
+        estado: m.status,
+        es_lider: Boolean(m.es_lider),
       })),
       gender: {
         masculino: Number(genderRows[0].masculino_count) || 0,

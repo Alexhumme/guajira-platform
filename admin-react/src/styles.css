@@ -1024,6 +1024,22 @@ tbody tr:hover td { background: var(--color-sand); }
 }
 .leaders-list { margin-top: 10px; }
 
+/* ---------- Lista de miembros con líderes ---------- */
+.members-list {
+  margin-top: 10px;
+}
+.member-item {
+  border-left: 3px solid var(--color-border);
+}
+.member-item .leader-chip {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+.member-item .role-chip {
+  background: var(--color-muted);
+  color: var(--color-muted-foreground);
+}
+
 /* ---------- Notificaciones ---------- */
 .auth-error {
   color: var(--color-destructive);
