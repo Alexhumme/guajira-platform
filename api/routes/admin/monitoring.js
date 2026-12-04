@@ -159,25 +159,18 @@ router.get('/comunidades/:id', async (req, res, next) => {
       otros_count: 0,
     };
 
-    // 3. Conteo general
+    // 3. Conteo general (subconsultas correlacionadas: evita el producto cartesiano
+    //    que inflaba los contadores al cruzar miembro x post x producto)
     const [countsRows] = await pool.query(
       `SELECT
-        COALESCE(COUNT(DISTINCT cm.id_comunidad_media), 0) AS media_count,
-        COALESCE(COUNT(DISTINCT rc.id_red_comunidad), 0) AS redes_count,
-        COALESCE(COUNT(DISTINCT p.id_post), 0) AS posts_count,
-        COALESCE(COUNT(DISTINCT pr.id_producto), 0) AS productos_count,
-        COALESCE(COUNT(DISTINCT rta.id_ruta), 0) AS rutas_count,
-        COALESCE(SUM(CASE WHEN LOWER(rr.nombre) LIKE '%lider%' THEN 1 ELSE 0 END), 0) AS lider_count
+        (SELECT COUNT(*) FROM comunidad_media cm WHERE cm.id_comunidad = c.id_comunidad) AS media_count,
+        (SELECT COUNT(*) FROM red_comunidad rc WHERE rc.id_comunidad = c.id_comunidad) AS redes_count,
+        (SELECT COUNT(*) FROM post p JOIN miembro me ON me.id_miembro = p.id_miembro WHERE me.id_comunidad = c.id_comunidad) AS posts_count,
+        (SELECT COUNT(*) FROM producto pr JOIN miembro me ON me.id_miembro = pr.id_miembro WHERE me.id_comunidad = c.id_comunidad) AS productos_count,
+        (SELECT COUNT(*) FROM ruta rta WHERE rta.id_comunidad = c.id_comunidad) AS rutas_count,
+        (SELECT COUNT(*) FROM miembro me JOIN rol rr ON rr.id_rol = me.rol_id WHERE me.id_comunidad = c.id_comunidad AND LOWER(rr.nombre) LIKE '%lider%') AS lider_count
       FROM comunidad c
-      LEFT JOIN comunidad_media cm ON cm.id_comunidad = c.id_comunidad
-      LEFT JOIN red_comunidad rc ON rc.id_comunidad = c.id_comunidad
-      LEFT JOIN miembro me ON me.id_comunidad = c.id_comunidad
-      LEFT JOIN rol rr ON rr.id_rol = me.rol_id
-      LEFT JOIN post p ON p.id_miembro = me.id_miembro
-      LEFT JOIN producto pr ON pr.id_miembro = me.id_miembro
-      LEFT JOIN ruta rta ON rta.id_comunidad = c.id_comunidad
-      WHERE c.id_comunidad = ?
-      GROUP BY c.id_comunidad`,
+      WHERE c.id_comunidad = ?`,
       [id]
     );
 
@@ -191,13 +184,16 @@ router.get('/comunidades/:id', async (req, res, next) => {
     };
 
     // 4. Media
-    const [mediaRows] = await pool.query(
+    const mediaRows = await safeQuery(
+      pool,
       `SELECT id_comunidad_media, media_dir, \`index\` FROM comunidad_media WHERE id_comunidad = ? ORDER BY \`index\` ASC`,
-      [id]
+      [id],
+      'media'
     );
 
     // 5. Posts
-    const [posts] = await pool.query(
+    const posts = await safeQuery(
+      pool,
       `SELECT
         p.id_post,
         p.descripcion,
@@ -209,11 +205,13 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE m.id_comunidad = ?
       ORDER BY p.fecha_registro DESC
       LIMIT 3`,
-      [id]
+      [id],
+      'posts'
     );
 
     // 6. Productos
-    const [productos] = await pool.query(
+    const productos = await safeQuery(
+      pool,
       `SELECT
         pr.id_producto,
         pr.nombre,
@@ -226,11 +224,13 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE m.id_comunidad = ?
       ORDER BY pr.fecha_registro DESC
       LIMIT 3`,
-      [id]
+      [id],
+      'productos'
     );
 
     // 7. Rutas
-    const [rutas] = await pool.query(
+    const rutas = await safeQuery(
+      pool,
       `SELECT
         id_ruta,
         nombre,
@@ -246,11 +246,13 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE id_comunidad = ?
       ORDER BY fecha_registro DESC
       LIMIT 3`,
-      [id]
+      [id],
+      'rutas'
     );
 
     // 8. Redes
-    const [redes] = await pool.query(
+    const redes = await safeQuery(
+      pool,
       `SELECT
         id_red_comunidad,
         red_social,
@@ -260,16 +262,18 @@ router.get('/comunidades/:id', async (req, res, next) => {
       WHERE id_comunidad = ?
       ORDER BY red_social ASC
       LIMIT 3`,
-      [id]
+      [id],
+      'redes'
     );
 
     // 9. Miembros (todos, con indicador de líder)
-    const [miembros] = await pool.query(
+    const miembros = await safeQuery(
+      pool,
       `SELECT
         m.id_miembro,
         m.nombres,
         m.numero_contacto,
-        m.correo_contacto,
+        m.email_contacto,
         m.cedula,
         m.status,
         r.nombre AS rol_nombre,
@@ -278,13 +282,15 @@ router.get('/comunidades/:id', async (req, res, next) => {
       JOIN rol r ON r.id_rol = m.rol_id
       WHERE m.id_comunidad = ?
       ORDER BY es_lider DESC, m.nombres ASC`,
-      [id]
+      [id],
+      'miembros'
     );
 
     const context = {
       ...rows[0],
       ...genderRow,
       ...counts,
+      lider_count: Number(counts.lider_count) || 0,
     };
 
     const indicators = buildIndicatorList(context);
@@ -336,7 +342,7 @@ router.get('/comunidades/:id', async (req, res, next) => {
         nombre: m.nombres,
         cedula: m.cedula,
         contacto: m.numero_contacto,
-        correo: m.correo_contacto,
+        correo: m.email_contacto,
         rol: m.rol_nombre,
         estado: m.status,
         es_lider: Boolean(m.es_lider),
