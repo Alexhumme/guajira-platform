@@ -51,7 +51,6 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
               <div className="profile-role">Cuenta activa</div>
             </div>
           </div>
-          <User size={14} />
         </div>
 
         <div className="nav-scroll">
