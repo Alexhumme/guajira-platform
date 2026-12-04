@@ -112,7 +112,7 @@ app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
 
 // Routes
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'static', 'index.html'));
+    res.sendFile(path.join(__dirname, 'public', 'static', 'index.html'));
 });
 
 
@@ -161,4 +161,20 @@ app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT}`);
     console.log(`📱 Mobile app can connect to: http://localhost:${PORT}`);
     console.log(`💻 Web client can connect to: http://localhost:${PORT}`);
+});
+
+// Debug temporal de sesión
+app.use((req, res, next) => {
+    const oldEnd = res.end;
+    res.end = function (chunk, encoding) {
+        if (req.sessionID) {
+            console.log('[SESSION-DEBUG]', req.method, req.path,
+                '| sessionID:', req.sessionID,
+                '| adminId:', req.session && req.session.adminId,
+                '| cookie:', req.headers.cookie ? req.headers.cookie.substring(0, 60) + '...' : '(none)',
+                '| set-cookie:', res.get('set-cookie') ? 'SI' : 'NO');
+        }
+        oldEnd.call(this, chunk, encoding);
+    };
+    next();
 });
