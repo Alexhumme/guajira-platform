@@ -165,6 +165,84 @@ router.get('/comunidades/:id', async (req, res, next) => {
       [req.params.id]
     );
 
+    // --- Preview de contenido (máximo 3 de cada tipo) ---
+    const [posts] = await pool.query(
+      `SELECT
+        p.id_post,
+        p.descripcion,
+        p.likes,
+        p.fecha_registro,
+        m.nombres AS miembro_nombre
+      FROM post p
+      JOIN miembro m ON m.id_miembro = p.id_miembro
+      WHERE m.id_comunidad = ?
+      ORDER BY p.fecha_registro DESC
+      LIMIT 3`,
+      [req.params.id]
+    );
+
+    const [productos] = await pool.query(
+      `SELECT
+        pr.id_producto,
+        pr.nombre,
+        pr.precio,
+        pr.descripcion,
+        pr.visibilidad,
+        m.nombres AS miembro_nombre
+      FROM producto pr
+      JOIN miembro m ON m.id_miembro = pr.id_miembro
+      WHERE m.id_comunidad = ?
+      ORDER BY pr.fecha_registro DESC
+      LIMIT 3`,
+      [req.params.id]
+    );
+
+    const [rutas] = await pool.query(
+      `SELECT
+        id_ruta,
+        nombre,
+        descripcion,
+        duracion,
+        distancia,
+        dificultad,
+        tipo_experiencia,
+        portada_dir,
+        visibilidad,
+        fecha_registro
+      FROM ruta
+      WHERE id_comunidad = ?
+      ORDER BY fecha_registro DESC
+      LIMIT 3`,
+      [req.params.id]
+    );
+
+    const [redes] = await pool.query(
+      `SELECT
+        id_red_comunidad,
+        red_social,
+        usuario,
+        link
+      FROM red_comunidad
+      WHERE id_comunidad = ?
+      ORDER BY red_social ASC
+      LIMIT 3`,
+      [req.params.id]
+    );
+
+    const [lideres] = await pool.query(
+      `SELECT
+        m.id_miembro,
+        m.nombres,
+        m.numero_contacto,
+        m.correo_contacto,
+        r.nombre AS rol_nombre
+      FROM miembro m
+      JOIN rol r ON r.id_rol = m.rol_id
+      WHERE m.id_comunidad = ? AND LOWER(r.nombre) LIKE '%lider%'
+      ORDER BY m.nombres ASC`,
+      [req.params.id]
+    );
+
     const context = {
       ...rows[0],
       ...genderRows[0],
@@ -183,6 +261,43 @@ router.get('/comunidades/:id', async (req, res, next) => {
     res.json({
       profile: context,
       media: mediaRows,
+      posts: posts.map((p) => ({
+        id: p.id_post,
+        descripcion: p.descripcion,
+        likes: Number(p.likes) || 0,
+        fecha: p.fecha_registro,
+        miembro: p.miembro_nombre,
+      })),
+      productos: productos.map((p) => ({
+        id: p.id_producto,
+        nombre: p.nombre,
+        precio: Number(p.precio) || 0,
+        descripcion: p.descripcion,
+        miembro: p.miembro_nombre,
+      })),
+      rutas: rutas.map((r) => ({
+        id: r.id_ruta,
+        nombre: r.nombre,
+        descripcion: r.descripcion,
+        duracion: r.duracion,
+        distancia: r.distancia,
+        dificultad: r.dificultad,
+        tipo_experiencia: r.tipo_experiencia,
+        portada: r.portada_dir,
+      })),
+      redes: redes.map((r) => ({
+        id: r.id_red_comunidad,
+        red_social: r.red_social,
+        usuario: r.usuario,
+        link: r.link,
+      })),
+      lideres: lideres.map((l) => ({
+        id: l.id_miembro,
+        nombre: l.nombres,
+        contacto: l.numero_contacto,
+        correo: l.correo_contacto,
+        rol: l.rol_nombre,
+      })),
       gender: {
         masculino: Number(genderRows[0].masculino_count) || 0,
         femenino: Number(genderRows[0].femenino_count) || 0,

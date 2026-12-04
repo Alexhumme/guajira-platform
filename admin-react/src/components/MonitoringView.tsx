@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Check, X } from 'lucide-react'
+import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, UserCircle2, MapPin } from 'lucide-react'
 import { readJson, resolveApiPath } from '../lib/api'
-
-type MonitoringRow = Record<string, unknown>
 
 type MaturityLevel = { label: string; color: string }
 
 type MonitoringDetail = {
   profile: {
+    id_comunidad: number | string
     nombre: string
     logo_dir?: string | null
     portada_dir?: string | null
@@ -16,8 +15,14 @@ type MonitoringDetail = {
     direccion?: string | null
     municipio?: string
     departamento?: string
+    fecha_registro?: string
   }
   media?: { id_comunidad_media: string; media_dir: string }[]
+  posts?: { id: string; descripcion: string; likes: number; fecha: string; miembro: string }[]
+  productos?: { id: string; nombre: string; precio: number; descripcion?: string; miembro: string }[]
+  rutas?: { id: string; nombre: string; descripcion?: string; duracion?: string; distancia?: string; dificultad?: string; tipo_experiencia?: string; portada?: string | null }[]
+  redes?: { id: string; red_social: string; usuario?: string; link?: string }[]
+  lideres?: { id: string | number; nombre: string; contacto?: string; correo?: string; rol: string }[]
   counts: Record<string, number>
   maturity: {
     score: number
@@ -28,7 +33,7 @@ type MonitoringDetail = {
 }
 
 // Vista personalizada de monitoreo: tabla sin acciones y panel lateral de detalle.
-export function MonitoringView({ rows, emptyMessage }: { rows: MonitoringRow[]; emptyMessage: string }) {
+export function MonitoringView({ rows, emptyMessage }: { rows: Record<string, unknown>[]; emptyMessage: string }) {
   const [selectedId, setSelectedId] = useState<string | number | null>(null)
   const [detail, setDetail] = useState<MonitoringDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
@@ -37,6 +42,7 @@ export function MonitoringView({ rows, emptyMessage }: { rows: MonitoringRow[]; 
   useEffect(() => {
     if (selectedId === null) {
       setDetail(null)
+      setDetailError(null)
       return
     }
 
@@ -102,37 +108,44 @@ export function MonitoringView({ rows, emptyMessage }: { rows: MonitoringRow[]; 
 
       {selectedId !== null ? (
         <aside className="monitoring-detail">
+          <button type="button" className="btn-close-detail" onClick={() => setSelectedId(null)}>× Cerrar</button>
           {detailLoading ? (
-            <div className="empty-state"><Loader2 className="spin" size={18} /> Cargando detalle...</div>
+            <div className="empty-state"><Loader2 className="spin" size={18} /> Cargando detalle…</div>
           ) : detailError ? (
             <p className="auth-error">{detailError}</p>
           ) : detail ? (
             <>
+              {/* Encabezado con portada */}
               {detail.profile.portada_dir ? (
                 <img className="monitoring-portada" src={resolveApiPath(detail.profile.portada_dir)} alt={`Portada de ${detail.profile.nombre}`} />
               ) : null}
+
               <div className="monitoring-detail-header">
                 {detail.profile.logo_dir ? (
                   <img className="monitoring-logo" src={resolveApiPath(detail.profile.logo_dir)} alt={`Logo de ${detail.profile.nombre}`} />
-                ) : null}
+                ) : (
+                  <div className="monitoring-logo-placeholder">{detail.profile.nombre.charAt(0).toUpperCase()}</div>
+                )}
                 <div>
                   <h3>{detail.profile.nombre}</h3>
                   <p className="muted">{detail.profile.municipio} · {detail.profile.departamento}</p>
                 </div>
               </div>
 
-              {detail.profile.descripcion ? <p>{detail.profile.descripcion}</p> : null}
-              {detail.profile.numero_contacto ? <p className="muted">Contacto: {detail.profile.numero_contacto}</p> : null}
-              {detail.profile.direccion ? <p className="muted">Dirección: {detail.profile.direccion}</p> : null}
-
-              {detail.media && detail.media.length > 0 ? (
-                <div className="monitoring-gallery">
-                  {detail.media.map((item) => (
-                    <img key={item.id_comunidad_media} src={resolveApiPath(item.media_dir)} alt={`Foto de ${detail.profile.nombre}`} />
-                  ))}
-                </div>
+              {detail.profile.descripcion ? (
+                <p className="monitoring-description">{detail.profile.descripcion}</p>
               ) : null}
 
+              <div className="monitoring-contact">
+                {detail.profile.numero_contacto && (
+                  <span className="contact-chip"><MapPin size={14} /> {detail.profile.numero_contacto}</span>
+                )}
+                {detail.profile.direccion && (
+                  <span className="contact-chip"><MapPin size={14} style={{ marginRight: 6 }} /> {detail.profile.direccion}</span>
+                )}
+              </div>
+
+              {/* Madurez */}
               <div className="monitoring-maturity">
                 <p>
                   <strong>Madurez:</strong>{' '}
@@ -149,10 +162,139 @@ export function MonitoringView({ rows, emptyMessage }: { rows: MonitoringRow[]; 
                 </ul>
               </div>
 
-              <div className="monitoring-counts">
-                {Object.entries(detail.counts).map(([key, value]) => (
-                  <span key={key} className="count-chip">{key}: {value}</span>
-                ))}
+              {/* Galería de fotos */}
+              {detail.media && detail.media.length > 0 ? (
+                <div className="monitoring-section">
+                  <h4 className="section-title">Galería</h4>
+                  <div className="monitoring-gallery">
+                    {detail.media.map((item) => (
+                      <img key={item.id_comunidad_media} src={resolveApiPath(item.media_dir)} alt={`Foto de ${detail.profile.nombre}`} />
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Contadores resumen */}
+              <div className="monitoring-section">
+                <h4 className="section-title">Resumen</h4>
+                <div className="monitoring-counts">
+                  <span className="count-chip"><Users size={14} /> {detail.counts.miembros ?? 0} miembros</span>
+                  <span className="count-chip"><ImageIcon size={14} /> {detail.counts.fotos ?? 0} fotos</span>
+                  <span className="count-chip"><Share2 size={14} /> {detail.counts.redes ?? 0} redes</span>
+                  <span className="count-chip"><FileText size={14} /> {detail.counts.posts ?? 0} posts</span>
+                  <span className="count-chip"><ShoppingCart size={14} /> {detail.counts.productos ?? 0} productos</span>
+                  <span className="count-chip"><Compass size={14} /> {detail.counts.rutas ?? 0} rutas</span>
+                </div>
+              </div>
+
+              {/* Posts destacados */}
+              {detail.posts && detail.posts.length > 0 ? (
+                <div className="monitoring-section">
+                  <h4 className="section-title">Publicaciones recientes</h4>
+                  <div className="preview-list">
+                    {detail.posts.map((post) => (
+                      <div key={post.id} className="preview-item">
+                        <div className="preview-meta">
+                          <div className="preview-title">{post.descripcion}</div>
+                          <div className="preview-sub">
+                            <span>{post.miembro}</span>
+                            <span className="likes-chip">❤ {post.likes}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Productos destacados */}
+              {detail.productos && detail.productos.length > 0 ? (
+                <div className="monitoring-section">
+                  <h4 className="section-title">Productos destacados</h4>
+                  <div className="preview-list">
+                    {detail.productos.map((p) => (
+                      <div key={p.id} className="preview-item">
+                        <div className="preview-meta">
+                          <div className="preview-title">{p.nombre}</div>
+                          <div className="preview-sub">
+                            <span className="price-chip">${Number(p.precio).toLocaleString()}</span>
+                            <span>{p.miembro}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Rutas destacadas */}
+              {detail.rutas && detail.rutas.length > 0 ? (
+                <div className="monitoring-section">
+                  <h4 className="section-title">Rutas turísticas</h4>
+                  <div className="preview-list">
+                    {detail.rutas.map((r) => (
+                      <div key={r.id} className="preview-item">
+                        <div className="preview-meta">
+                          <div className="preview-title">{r.nombre}</div>
+                          <div className="preview-sub">
+                            <span>{r.duracion}</span>
+                            <span>{r.dificultad}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Redes sociales */}
+              {detail.redes && detail.redes.length > 0 ? (
+                <div className="monitoring-section">
+                  <h4 className="section-title">Redes sociales</h4>
+                  <div className="preview-list">
+                    {detail.redes.map((red) => (
+                      <div key={red.id} className="preview-item">
+                        <div className="preview-meta">
+                          <div className="preview-title">{red.red_social}</div>
+                          <div className="preview-sub">{red.usuario ?? ''}</div>
+                          {red.link ? (
+                            <a href={red.link} target="_blank" rel="noopener noreferrer" className="preview-link">Ver enlace</a>
+                          ) : null}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Miembros y líderes */}
+              <div className="monitoring-section">
+                <h4 className="section-title">Miembros y liderazgo</h4>
+                <div className="monitoring-members">
+                  <div className="member-stat">
+                    <span className="stat-number">{detail.counts.miembros ?? 0}</span>
+                    <span className="stat-label">miembros totales</span>
+                  </div>
+                </div>
+
+                {detail.lideres && detail.lideres.length > 0 ? (
+                  <div className="leaders-list">
+                    <h5 className="section-subtitle">Líderes comunitarios</h5>
+                    <div className="preview-list">
+                      {detail.lideres.map((lider) => (
+                        <div key={lider.id} className="preview-item">
+                          <div className="preview-meta">
+                            <div className="preview-title">{lider.nombre}</div>
+                            <div className="preview-sub">
+                              <span className="role-chip">{lider.rol}</span>
+                              {lider.contacto && <span>{lider.contacto}</span>}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </>
           ) : null}
