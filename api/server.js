@@ -29,12 +29,22 @@ const allowedOrigins = (process.env.CORS_ORIGINS || '')
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+// Debug: log de orígenes permitidos al arrancar (útil en producción)
+console.log('[CORS] allowedOrigins:', allowedOrigins);
+
 app.use(cors({
-    origin: allowedOrigins.length > 0
-        ? allowedOrigins
-        : (process.env.NODE_ENV === 'production'
-            ? false
-            : ['http://localhost:3000', 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:8081', 'http://localhost:5000']),
+    origin: (origin, callback) => {
+        // Permitir peticiones sin Origin (ej. herramientas de línea de comandos)
+        if (!origin) return callback(null, true);
+
+        if (allowedOrigins.includes(origin)) {
+            // Reflejar el origen exacto (requerido cuando credentials: true)
+            return callback(null, origin);
+        }
+
+        console.warn('[CORS] Origen rechazado:', origin);
+        callback(new Error('Not allowed by CORS'));
+    },
     credentials: true
 }));
 
