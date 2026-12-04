@@ -17,6 +17,8 @@ type MediaFieldProps = {
   onSelectedExistingChange: (value: string) => void
   onAddMedia: () => void
   onRemoveNestedItem: (item: NestedItem) => void
+  onOpenAssetPicker: () => void
+  onAssetSelect: (asset: { id: string; name: string; path: string }) => void
 }
 
 export function MediaField({
@@ -34,6 +36,8 @@ export function MediaField({
   onSelectedExistingChange,
   onAddMedia,
   onRemoveNestedItem,
+  onOpenAssetPicker,
+  onAssetSelect,
 }: MediaFieldProps) {
   const allowUrl = field.allowUrl ?? false
   const allowExisting = field.allowExisting ?? false
@@ -78,14 +82,19 @@ export function MediaField({
       ) : null}
 
       {allowExisting && mode === 'existing' ? (
-        <select id={field.key} value={selectedExisting} onChange={(event) => onSelectedExistingChange(event.target.value)}>
-          <option value="">Selecciona recurso existente</option>
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        <div className="asset-picker-existing">
+          <select id={field.key} value={selectedExisting} onChange={(event) => onSelectedExistingChange(event.target.value)}>
+            <option value="">Selecciona recurso existente</option>
+            {options.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <button type="button" className="secondary-action btn-sm" onClick={onOpenAssetPicker}>
+            Examinar todos los recursos
+          </button>
+        </div>
       ) : null}
 
       <button type="button" className="secondary-action" onClick={onAddMedia}>

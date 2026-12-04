@@ -15,9 +15,6 @@ type SidebarProps = {
 export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect, onLogout, user }: SidebarProps) {
   const [navOpen, setNavOpen] = useState(false)
 
-  // Orden de categorías para mostrar
-  const categoryOrder: SectionCategory[] = ['gestion', 'contenido', 'territorio', 'sistema']
-
   const userInitials = (user?.username ?? 'U')
     .split(' ')
     .map((part) => part[0])
@@ -25,10 +22,11 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
     .toUpperCase()
     .slice(0, 2)
 
+  const categoryOrder: SectionCategory[] = ['gestion', 'contenido', 'territorio', 'sistema']
+
   return (
     <aside className="sidebar-card">
       <div className="sidebar-inner">
-        {/* Marca */}
         <div className="brand-box">
           <div className="brand-mark">C</div>
           <div className="brand-text">
@@ -45,7 +43,6 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
           </button>
         </div>
 
-        {/* Perfil de usuario */}
         <div className="user-profile" onClick={onLogout} style={{ cursor: 'pointer' }}>
           <div className="profile-info">
             <div className="profile-avatar">{userInitials}</div>
@@ -57,45 +54,42 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
           <User size={14} />
         </div>
 
-        {/* Secciones agrupadas por categoría */}
-        {categoryOrder.map((category) => {
-          const catSections = sectionsByCategory[category]
-          const catInfo = CATEGORY_LABELS[category]
-          const hasAny = catSections.length > 0
-          if (!hasAny) return null
+        <div className="nav-scroll">
+          {categoryOrder.map((category) => {
+            const catSections = sectionsByCategory[category]
+            const catInfo = CATEGORY_LABELS[category]
+            const hasAny = catSections.length > 0
+            if (!hasAny) return null
 
-          return (
-            <div key={category} className="nav-category">
-              <p className="nav-category-title">{catInfo.label}</p>
-              <nav className="nav-list">
-                {catSections.map((section) => (
-                  <button
-                    key={section.key}
-                    className={`nav-item ${section.key === activeSection ? 'active' : ''}`}
-                    onClick={() => {
-                      onSelect(section.key)
-                      setNavOpen(false)
-                    }}
-                    type="button"
-                  >
-                    <section.icon size={16} />
-                    <span>{section.label}</span>
-                  </button>
-                ))}
-              </nav>
-            </div>
-          )
-        })}
+            return (
+              <div key={category} className="nav-category">
+                <p className="nav-category-title">{catInfo.label}</p>
+                <nav className="nav-list">
+                  {catSections.map((section) => (
+                    <button
+                      key={section.key}
+                      className={`nav-item ${section.key === activeSection ? 'active' : ''}`}
+                      onClick={() => {
+                        onSelect(section.key)
+                        setNavOpen(false)
+                      }}
+                      type="button"
+                    >
+                      <section.icon size={16} />
+                      <span>{section.label}</span>
+                    </button>
+                  ))}
+                </nav>
+              </div>
+            )
+          })}
+        </div>
 
-        <div className="nav-divider" />
-
-        <button
-          className="logout-button"
-          type="button"
-          onClick={onLogout}
-        >
-          <LogOut size={16} /> Cerrar sesión
-        </button>
+        <div className="nav-fixed-bottom">
+          <button className="logout-button" type="button" onClick={onLogout}>
+            <LogOut size={16} /> Cerrar sesión
+          </button>
+        </div>
       </div>
     </aside>
   )

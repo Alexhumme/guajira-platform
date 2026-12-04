@@ -6,6 +6,7 @@ import { normalizeFieldValue, createOptionsFromRecords, interpolatePath, fileToD
 import { FieldInput } from './FieldInput'
 import { MediaField } from './MediaField'
 import { SubcrudField } from './SubcrudField'
+import { AssetPickerModal } from './AssetPickerModal'
 
 export function EntityModal({ isOpen, title, fields, initialValues, onClose, onSubmit, isSubmitting = false }: EntityModalProps) {
   const [values, setValues] = useState<Record<string, unknown>>({})
@@ -19,6 +20,9 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
   const [mediaModeByField, setMediaModeByField] = useState<Record<string, 'file' | 'url' | 'existing'>>({})
   const [directMediaDataByField, setDirectMediaDataByField] = useState<Record<string, { fileData?: string; fileName?: string }>>({})
   const [nestedDraftByField, setNestedDraftByField] = useState<Record<string, Record<string, unknown>>>({})
+  const [assetPickerOpen, setAssetPickerOpen] = useState(false)
+  const [assetPickerField, setAssetPickerField] = useState<FormField | null>(null)
+  const [assetPickerValue, setAssetPickerValue] = useState<string>('')
   const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({})
 
   useEffect(() => {
@@ -326,6 +330,19 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
     onSubmit(payload, buildNestedChanges())
   }
 
+  function openAssetPicker(field: FormField) {
+    setAssetPickerField(field)
+    setAssetPickerValue(selectedExistingByField[field.key] ?? values[field.key] ?? '')
+    setAssetPickerOpen(true)
+  }
+
+  function handleAssetSelect(asset: { id: string; name: string; path: string }) {
+    if (!assetPickerField) return
+    setSelectedExistingByField((current) => ({ ...current, [assetPickerField.key]: asset.path }))
+    setAssetPickerOpen(false)
+    setAssetPickerField(null)
+  }
+
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="modal-card">
@@ -379,6 +396,8 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
                     onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
                     onAddMedia={() => void handleAddMedia(field)}
                     onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
+                    onOpenAssetPicker={() => openAssetPicker(field)}
+                    onAssetSelect={handleAssetSelect}
                   />
                 )
               }
@@ -414,6 +433,12 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
           </div>
         </form>
       </div>
+      <AssetPickerModal
+        isOpen={assetPickerOpen}
+        onClose={() => setAssetPickerOpen(false)}
+        onSelect={handleAssetSelect}
+        existingValue={assetPickerValue}
+      />
     </div>
   )
 }

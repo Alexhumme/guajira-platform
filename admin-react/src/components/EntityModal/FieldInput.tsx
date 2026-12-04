@@ -47,8 +47,8 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span className="toggle-slider" aria-checked={Boolean(value)} role="switch"></span>
         <span>{labelText}{isRequired}</span>
+        <span className="toggle-slider" aria-checked={Boolean(value)} role="switch"></span>
       </label>
     )
   }
