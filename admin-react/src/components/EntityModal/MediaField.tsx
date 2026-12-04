@@ -1,5 +1,6 @@
 import type { FormField } from '../../types'
 import type { NestedItem, SelectOption } from './types'
+import { resolveAssetPath } from '../../lib/api'
 
 type MediaFieldProps = {
   field: FormField
@@ -38,6 +39,7 @@ export function MediaField({
   const allowExisting = field.allowExisting ?? false
   const isDirect = !field.nestedEndpoint
   const previewValue = directMediaData?.fileData ?? String(value ?? '')
+  const resolvedPreview = previewValue && !previewValue.startsWith('data:') ? resolveAssetPath(previewValue) : previewValue
   const isVideoPreview = /^data:video\//i.test(previewValue) || /\.(mp4|webm|mov|ogg)$/i.test(previewValue)
   const labelText = field.required ? field.label : `${field.label} (opcional)`
 
@@ -94,11 +96,11 @@ export function MediaField({
         <div className="direct-resource-preview">
           {previewValue ? (
             field.key === 'avatar_dir' ? (
-              <img src={previewValue} alt="Vista previa" />
+              <img src={resolvedPreview ?? previewValue} alt="Vista previa del avatar" />
             ) : isVideoPreview ? (
-              <video src={previewValue} controls className="preview-thumb-video" />
+              <video src={resolvedPreview ?? previewValue} controls className="preview-thumb-video" />
             ) : (
-              <img src={previewValue} alt="Vista previa" />
+              <img src={resolvedPreview ?? previewValue} alt="Vista previa" />
             )
           ) : (
             <div className="nested-list-empty">No hay recurso seleccionado.</div>
@@ -108,6 +110,9 @@ export function MediaField({
         <div className="nested-list">
           {nestedItems.length ? nestedItems.map((item) => (
             <div key={String(item.id ?? String(item.media_dir))} className="nested-list-item">
+              {item.media_dir ? (
+                <img src={resolveAssetPath(item.media_dir)} alt={`Recurso de ${item.media_dir}`} />
+              ) : null}
               <span>{String(item.media_dir ?? 'Sin ruta')}</span>
               <button type="button" className="danger-action" onClick={() => onRemoveNestedItem(item)}>
                 Eliminar

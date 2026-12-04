@@ -334,57 +334,80 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
           <button type="button" className="modal-close" onClick={onClose}>Cerrar</button>
         </div>
         <form onSubmit={handleSubmit} className="modal-form">
-          {fields.map((field) => {
-            const value = values[field.key]
-            const options = optionsByField[field.key] ?? field.options ?? []
+          {/* Campos de ancho corto en filas múltiples (grid) */}
+          <div className="form-grid">
+            {fields
+              .filter((f) => f.type !== 'textarea' && f.type !== 'media' && f.type !== 'subcrud')
+              .map((field) => {
+                const value = values[field.key]
+                const options = optionsByField[field.key] ?? field.options ?? []
+                return (
+                  <div className="form-field-wrap" key={field.key}>
+                    <FieldInput
+                      field={field}
+                      value={value}
+                      options={options}
+                      onChange={(nextValue) => handleChange(field.key, nextValue)}
+                    />
+                  </div>
+                )
+              })}
+          </div>
 
-            if (field.type === 'media') {
+          {/* Campos de ancho completo: textarea, media y subcrud */}
+          {fields
+            .filter((f) => f.type === 'textarea' || f.type === 'media' || f.type === 'subcrud')
+            .map((field) => {
+              const value = values[field.key]
+              const options = optionsByField[field.key] ?? field.options ?? []
+
+              if (field.type === 'media') {
+                return (
+                  <MediaField
+                    key={field.key}
+                    field={field}
+                    value={value}
+                    options={existingOptionsByField[field.key] ?? []}
+                    mode={mediaModeByField[field.key] ?? 'file'}
+                    mediaUrl={mediaUrlByField[field.key] ?? ''}
+                    selectedExisting={selectedExistingByField[field.key] ?? ''}
+                    nestedItems={nestedItemsByField[field.key] ?? []}
+                    directMediaData={directMediaDataByField[field.key]}
+                    fileInputRef={(element) => { fileInputRefs.current[field.key] = element }}
+                    onModeChange={(nextMode) => setMediaModeByField((current) => ({ ...current, [field.key]: nextMode }))}
+                    onMediaUrlChange={(nextUrl) => setMediaUrlByField((current) => ({ ...current, [field.key]: nextUrl }))}
+                    onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
+                    onAddMedia={() => void handleAddMedia(field)}
+                    onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
+                  />
+                )
+              }
+
+              if (field.type === 'subcrud') {
+                return (
+                  <SubcrudField
+                    key={field.key}
+                    field={field}
+                    items={nestedItemsByField[field.key] ?? []}
+                    draft={nestedDraftByField[field.key] ?? {}}
+                    optionsByField={nestedOptionsByField[field.key] ?? {}}
+                    onDraftChange={(draftKey, draftValue) => handleNestedDraftChange(field.key, draftKey, draftValue)}
+                    onAdd={() => handleAddSubcrudItem(field)}
+                    onRemove={(item) => handleRemoveNestedItem(field.key, item)}
+                  />
+                )
+              }
+
               return (
-                <MediaField
+                <FieldInput
                   key={field.key}
                   field={field}
                   value={value}
-                  options={existingOptionsByField[field.key] ?? []}
-                  mode={mediaModeByField[field.key] ?? 'file'}
-                  mediaUrl={mediaUrlByField[field.key] ?? ''}
-                  selectedExisting={selectedExistingByField[field.key] ?? ''}
-                  nestedItems={nestedItemsByField[field.key] ?? []}
-                  directMediaData={directMediaDataByField[field.key]}
-                  fileInputRef={(element) => { fileInputRefs.current[field.key] = element }}
-                  onModeChange={(nextMode) => setMediaModeByField((current) => ({ ...current, [field.key]: nextMode }))}
-                  onMediaUrlChange={(nextUrl) => setMediaUrlByField((current) => ({ ...current, [field.key]: nextUrl }))}
-                  onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
-                  onAddMedia={() => void handleAddMedia(field)}
-                  onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
+                  options={options}
+                  onChange={(nextValue) => handleChange(field.key, nextValue)}
                 />
               )
-            }
-
-            if (field.type === 'subcrud') {
-              return (
-                <SubcrudField
-                  key={field.key}
-                  field={field}
-                  items={nestedItemsByField[field.key] ?? []}
-                  draft={nestedDraftByField[field.key] ?? {}}
-                  optionsByField={nestedOptionsByField[field.key] ?? {}}
-                  onDraftChange={(draftKey, draftValue) => handleNestedDraftChange(field.key, draftKey, draftValue)}
-                  onAdd={() => handleAddSubcrudItem(field)}
-                  onRemove={(item) => handleRemoveNestedItem(field.key, item)}
-                />
-              )
-            }
-
-            return (
-              <FieldInput
-                key={field.key}
-                field={field}
-                value={value}
-                options={options}
-                onChange={(nextValue) => handleChange(field.key, nextValue)}
-              />
-            )
-          })}
+            })}
           <div className="modal-actions">
             <button type="button" className="secondary-action" onClick={onClose}>Cancelar</button>
             <button type="submit" disabled={isDisabled}>{isSubmitting ? 'Guardando...' : 'Guardar'}</button>

@@ -1051,3 +1051,106 @@ tbody tr:hover td { background: var(--color-sand); }
   margin: 0;
 }
 
+/* ---------- Formularios en filas múltiples ---------- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.form-field-wrap {
+  display: flex;
+  flex-direction: column;
+}
+.form-field-wrap .field {
+  margin-bottom: 0;
+}
+.form-field-wrap .field input,
+.form-field-wrap .field select,
+.form-field-wrap .field textarea {
+  width: 100%;
+}
+.form-field-full {
+  grid-column: 1 / -1;
+}
+
+/* ---------- Media field con contenedor fijo ---------- */
+.media-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.media-field .media-methods {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.media-field input[type="file"] {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1px dashed var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-card);
+  cursor: pointer;
+  transition: border-color var(--transition-fast);
+}
+.media-field input[type="file"]:hover {
+  border-color: var(--color-primary);
+}
+.media-field .direct-resource-preview {
+  margin-top: 10px;
+  position: relative;
+}
+.media-field img,
+.media-field video {
+  max-width: 200px;
+  max-height: 200px;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: #000;
+}
+.media-field .direct-resource-preview img {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+}
+.media-field .nested-list-item img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+  margin-right: 10px;
+  flex-shrink: 0;
+}
+.nested-list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  background: var(--color-card);
+  transition: all var(--transition-fast);
+}
+
+/* ---------- Avatar circular en formularios ---------- */
+.avatar-preview {
+  width: 96px;
+  height: 96px;
+  border-radius: 999px;
+  object-fit: cover;
+  border: 2px solid var(--color-border);
+  background: var(--color-muted);
+  margin: 0 auto 12px;
+  display: block;
+}
+
+/* ---------- Select de género ---------- */
+.field select {
+  cursor: pointer;
+}
+

@@ -1,10 +1,19 @@
 // Utilidades compartidas para invocar las rutas CRUD del backend admin.
 const apiBase = import.meta.env.VITE_API_BASE ?? ''
+const assetsBase = import.meta.env.VITE_ASSETS_BASE ?? apiBase
 
 export function resolveApiPath(path: string) {
   if (path.startsWith('http://') || path.startsWith('https://')) return path
   if (!apiBase) return `${path.startsWith('/') ? '' : '/'}${path}`
   return `${apiBase.replace(/\/$/, '')}${path.startsWith('/') ? '' : '/'}${path}`
+}
+
+export function resolveAssetPath(path: string) {
+  if (!path) return path
+  if (path.startsWith('http://') || path.startsWith('https://')) return path
+  if (path.startsWith('data:')) return path
+  if (!assetsBase) return `${path.startsWith('/') ? '' : '/'}${path}`
+  return `${assetsBase.replace(/\/$/, '')}${path.startsWith('/') ? '' : '/'}${path}`
 }
 
 export async function readJson<T>(path: string): Promise<T> {

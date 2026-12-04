@@ -130,7 +130,12 @@ export const sections: SectionDefinition[] = [
       { key: 'rol_id', label: 'Rol', type: 'select', required: true, optionSource: '/api/roles' },
       { key: 'avatar_dir', label: 'Avatar', type: 'media', allowUpload: true, allowUrl: false, allowExisting: false, uploadEndpoint: '/api/miembros/upload' },
       { key: 'fecha_nacimiento', label: 'Fecha de nacimiento', type: 'date' },
-      { key: 'genero', label: 'Género', type: 'text' },
+      { key: 'genero', label: 'Género', type: 'select', defaultValue: '', options: [
+        { value: '', label: 'No registra' },
+        { value: 'Masculino', label: 'Masculino' },
+        { value: 'Femenino', label: 'Femenino' },
+        { value: 'Otro', label: 'Otro' },
+      ] },
       { key: 'numero_contacto', label: 'Número de contacto', type: 'text' },
       { key: 'status', label: 'Estado', type: 'select', defaultValue: 'activo', options: [
         { value: 'activo', label: 'Activo' },
