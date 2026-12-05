@@ -77,16 +77,16 @@ export function ListToolbar({
             <Download size={15} /> Exportar
           </button>
         ) : null}
-        {onDownloadTemplate ? (
-          <ActionButton label="Descargar plantilla" icon={File} onClick={() => void onDownloadTemplate()} />
-        ) : null}
         <button
           className="btn btn-secondary"
           type="button"
           onClick={() => fileInputRef.current?.click()}
           disabled={!onImportFile}
           title={onImportFile ? 'Importar registros desde Excel o CSV' : undefined}
-        >
+          >
+          {onDownloadTemplate ? (
+            <ActionButton label="Descargar plantilla" icon={File} onClick={() => void onDownloadTemplate()} />
+          ) : null}
           <Upload size={15} /> Importar
         </button>
         <input
