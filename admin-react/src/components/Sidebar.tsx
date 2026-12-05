@@ -38,7 +38,6 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
           onClick={() => setNavOpen((v) => !v)}
         >
           {navOpen ? <X size={20} /> : <Menu size={20} />}
-          <span className="mobile-topbar-brand">COMURED</span>
         </button>
         {typeof recordsCount === 'number' ? (
           <span className="mobile-topbar-count">{recordsCount} registros</span>

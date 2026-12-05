@@ -6,7 +6,7 @@
 .menu-toggle {
   display: none;
   margin-left: auto;
-  border: 1px solid var(--color-border);
+  border: none;
   border-radius: var(--radius-md);
   background: var(--color-card);
   padding: 8px;
