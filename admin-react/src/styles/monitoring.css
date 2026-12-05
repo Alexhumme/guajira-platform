@@ -19,6 +19,7 @@
   color: var(--color-primary);
   border-bottom: 1px solid var(--color-border);
   padding-bottom: 8px;
+  position: relative;
 }
 .monitoring-detail .muted { color: var(--color-muted-foreground); font-size: 0.85rem; }
 .monitoring-portada {

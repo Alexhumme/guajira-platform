@@ -108,7 +108,7 @@ export function MonitoringView({ rows, emptyMessage }: { rows: Record<string, un
 
       {selectedId !== null ? (
         <aside className="monitoring-detail">
-          <button type="button" className="btn-close-detail" onClick={() => setSelectedId(null)}>× Cerrar</button>
+          <button type="button" className="btn-close-detail" onClick={() => setSelectedId(null)}>×</button>
           {detailLoading ? (
             <div className="empty-state"><Loader2 className="spin" size={18} /> Cargando detalle…</div>
           ) : detailError ? (

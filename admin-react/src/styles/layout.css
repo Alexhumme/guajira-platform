@@ -7,7 +7,7 @@
   display: grid;
   grid-template-columns: 260px 1fr;
   min-height: 100vh;
-  background: linear-gradient(135deg, var(--color-sand) 0%, var(--color-background) 100%);
+  background-color: var(--color-sand);
 }
 
 /* ---------- Sidebar ---------- */

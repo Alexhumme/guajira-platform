@@ -1,3 +1,5 @@
+import { PlusIcon } from 'lucide-react'
+
 type ListToolbarProps = {
   title: string
   subtitle: string
@@ -23,7 +25,7 @@ export function ListToolbar({ title, subtitle, query, onQueryChange, onAdd, canA
         />
         {canAdd && onAdd ? (
           <button className="btn btn-primary" type="button" onClick={onAdd}>
-            Agregar nuevo
+            Agregar nuevo <PlusIcon />
           </button>
         ) : null}
       </div>
