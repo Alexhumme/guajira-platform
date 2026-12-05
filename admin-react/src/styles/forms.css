@@ -49,7 +49,10 @@
 .toggle-checkbox {
   display: none;
 }
-.toggle-checkbox + .toggle-slider {
+/* Base incondicional: el slider se estiliza aunque el orden del DOM cambie
+   (no depende del hermano adyacente) y queda posicionado para que su knob
+   (::after) no se escape hacia la página */
+.toggle-slider {
   position: relative;
   display: inline-block;
   width: 44px;
@@ -59,7 +62,12 @@
   cursor: pointer;
   transition: background var(--transition-fast);
 }
-.toggle-checkbox:checked + .toggle-slider {
+/* Orden visual: etiqueta a la izquierda, switch a la derecha */
+.toggle-field .toggle-slider { order: 2; }
+
+/* Estado activo: adyacente (clásico) o vía :has() como respaldo */
+.toggle-checkbox:checked + .toggle-slider,
+.toggle-field:has(.toggle-checkbox:checked) .toggle-slider {
   background: var(--color-primary);
 }
 .toggle-slider::after {
@@ -73,7 +81,8 @@
   background: #fff;
   transition: transform var(--transition-fast);
 }
-.toggle-checkbox:checked + .toggle-slider::after {
+.toggle-checkbox:checked + .toggle-slider::after,
+.toggle-field:has(.toggle-checkbox:checked) .toggle-slider::after {
   transform: translateX(20px);
 }
 

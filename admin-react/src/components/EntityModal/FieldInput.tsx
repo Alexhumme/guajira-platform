@@ -47,8 +47,10 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
           checked={Boolean(value)}
           onChange={(event) => onChange(event.target.checked)}
         />
-        <span>{labelText}{isRequired}</span>
+        {/* Va inmediatamente después del input: los selectores de hermano
+            adyacente (.toggle-checkbox + .toggle-slider) dependen de ello */}
         <span className="toggle-slider" aria-checked={Boolean(value)} role="switch"></span>
+        <span>{labelText}{isRequired}</span>
       </label>
     )
   }
