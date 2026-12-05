@@ -238,36 +238,6 @@ export const sections: SectionDefinition[] = [
       { key: 'likes', label: 'Likes', type: 'number' },
     ],
   },
-  {
-    key: 'categorias',
-    label: 'Categorías turísticas',
-    endpoint: '/api/categorias-turisticas',
-    description: 'Etiquetas para el turismo.',
-    icon: Sparkles,
-    category: 'contenido',
-    entityIdKey: 'id_categoria_turistica',
-    duplicateField: 'nombre',
-    columns: [
-      { key: 'id_categoria_turistica', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
-  },
-  {
-    key: 'tipos',
-    label: 'Tipos de producto',
-    endpoint: '/api/tipos-producto',
-    description: 'Clasificación de productos.',
-    icon: Briefcase,
-    category: 'contenido',
-    entityIdKey: 'id_tipo_producto',
-    duplicateField: 'nombre',
-    columns: [
-      { key: 'id_tipo_producto', label: 'ID' },
-      { key: 'nombre', label: 'Nombre' },
-    ],
-    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
-  },
 
   // ---------- TERRITORIO ----------
   {
@@ -305,6 +275,36 @@ export const sections: SectionDefinition[] = [
   },
 
   // ---------- SISTEMA ----------
+  {
+    key: 'categorias',
+    label: 'Categorías turísticas',
+    endpoint: '/api/categorias-turisticas',
+    description: 'Etiquetas para el turismo.',
+    icon: Sparkles,
+    category: 'sistema',
+    entityIdKey: 'id_categoria_turistica',
+    duplicateField: 'nombre',
+    columns: [
+      { key: 'id_categoria_turistica', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
+  {
+    key: 'tipos',
+    label: 'Tipos de producto',
+    endpoint: '/api/tipos-producto',
+    description: 'Clasificación de productos.',
+    icon: Briefcase,
+    category: 'sistema',
+    entityIdKey: 'id_tipo_producto',
+    duplicateField: 'nombre',
+    columns: [
+      { key: 'id_tipo_producto', label: 'ID' },
+      { key: 'nombre', label: 'Nombre' },
+    ],
+    formFields: [{ key: 'nombre', label: 'Nombre', type: 'text', required: true }],
+  },
   {
     key: 'roles',
     label: 'Roles',

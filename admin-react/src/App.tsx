@@ -41,6 +41,52 @@ function rowName(row: Record<string, unknown>): string {
   return String(row.nombre ?? row.name ?? row.title ?? '').toLowerCase()
 }
 
+const NON_SORTABLE = new Set(['id', 'avatar_dir', 'media_dir', 'logo_dir', 'portada_dir'])
+const NON_FILTERABLE = new Set(['id', 'avatar_dir', 'descripcion', 'media_dir', 'logo_dir', 'portada_dir'])
+
+/** Compara valores: números numéricos, fechas, strings; vacíos al final. */
+function compareValues(a: unknown, b: unknown): number {
+  const aEmpty = a === null || a === undefined || a === ''
+  const bEmpty = b === null || b === undefined || b === ''
+  if (aEmpty && bEmpty) return 0
+  if (aEmpty) return 1
+  if (bEmpty) return -1
+
+  const aNum = Number(a)
+  const bNum = Number(b)
+  if (!Number.isNaN(aNum) && !Number.isNaN(bNum) && String(a).trim() !== '' && String(b).trim() !== '') return aNum - bNum
+
+  const aStr = String(a)
+  const bStr = String(b)
+  const aDate = Date.parse(aStr)
+  const bDate = Date.parse(bStr)
+  if (!Number.isNaN(aDate) && !Number.isNaN(bDate) && /\d/.test(aStr) && /\d/.test(bStr)) return aDate - bDate
+
+  return aStr.toLowerCase().localeCompare(bStr.toLowerCase())
+}
+
+/** Ordena por `name_asc`, `${key}:asc`, `${key}:desc`. */
+function applySort(a: Record<string, unknown>, b: Record<string, unknown>, sort: string): number {
+  if (!sort || sort === 'name_asc') return rowName(a).localeCompare(rowName(b))
+  const [key, dir = 'asc'] = sort.split(':')
+  if (!key || NON_SORTABLE.has(key)) return rowName(a).localeCompare(rowName(b))
+  const cmp = compareValues(a[key], b[key])
+  return dir === 'desc' ? -cmp : cmp
+}
+
+/** Una columna es filtrable si tiene ≥2 valores distintos y no son únicos por fila. */
+function isFilterableColumn(key: string, rows: Record<string, unknown>[]): boolean {
+  if (!key || key === 'id' || key.startsWith('id_') || NON_FILTERABLE.has(key)) return false
+  const values = new Set<string>()
+  let withValue = 0
+  for (const row of rows) {
+    const value = String(row[key] ?? '').trim().toLowerCase()
+    if (value) { values.add(value); withValue += 1 }
+  }
+  if (values.size < 2) return false
+  return values.size < withValue || values.size < rows.length
+}
+
 type ModalState = {
   open: boolean
   mode: 'create' | 'edit'
@@ -58,8 +104,9 @@ export default function App() {
   const [query, setQuery] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all')
-  const [municipioFilter, setMunicipioFilter] = useState('all')
-  const [sort, setSort] = useState<'name_asc' | 'score_desc' | 'score_asc'>('name_asc')
+  const [filterField, setFilterField] = useState('all')
+  const [filterValue, setFilterValue] = useState('all')
+  const [sort, setSort] = useState('name_asc')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -123,36 +170,46 @@ export default function App() {
       data = data.filter((row) => (statusFilter === 'visible' ? isRowVisible(row) : !isRowVisible(row)))
     }
 
-    if (municipioFilter !== 'all') {
-      data = data.filter((row) => String(row.municipio ?? '').toLowerCase() === municipioFilter.toLowerCase())
+    // Filtrar por una columna de ESTA vista
+    if (filterField !== 'all' && filterValue !== 'all') {
+      data = data.filter((row) => String(row[filterField] ?? '').toLowerCase() === filterValue.toLowerCase())
     }
 
-    data.sort((a, b) => {
-      if (sort === 'score_desc') return rowScore(b) - rowScore(a)
-      if (sort === 'score_asc') return rowScore(a) - rowScore(b)
-      return rowName(a).localeCompare(rowName(b))
-    })
+    data.sort((a, b) => applySort(a, b, sort))
 
     return data
-  }, [activeSection, query, rowsBySection, statusFilter, municipioFilter, sort])
+  }, [activeSection, query, rowsBySection, statusFilter, filterField, filterValue, sort])
 
   // Filtros reiniciados al cambiar de sección
   useEffect(() => {
     setStatusFilter('all')
-    setMunicipioFilter('all')
+    setFilterField('all')
+    setFilterValue('all')
     setSort('name_asc')
   }, [activeSection])
 
   const sectionRows = rowsBySection[currentSection.key] ?? []
 
-  const municipios = useMemo(() => {
+  const hasVisibilityFilter = useMemo(() => {
+    if (currentSection.columns.some((column) => column.key === 'visibilidad')) return true
+    return sectionRows.some((row) => row.visibilidad !== undefined && row.visibilidad !== null)
+  }, [currentSection.columns, sectionRows])
+
+  // Campos por los que se puede filtrar: columnas de ESTA vista con pocos valores distintos.
+  const filterableFields = useMemo(() => {
+    return currentSection.columns.filter((column) => isFilterableColumn(column.key, sectionRows))
+  }, [currentSection.columns, sectionRows])
+
+  // Valores disponibles para `filterField`.
+  const filterValues = useMemo(() => {
+    if (filterField === 'all') return []
     const set = new Set<string>()
     for (const row of sectionRows) {
-      const value = String(row.municipio ?? '').trim()
+      const value = String(row[filterField] ?? '').trim()
       if (value) set.add(value)
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b))
-  }, [sectionRows])
+  }, [sectionRows, filterField])
 
   const visibleCount = useMemo(() => sectionRows.filter(isRowVisible).length, [sectionRows])
 
@@ -176,7 +233,7 @@ export default function App() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, activeSection, statusFilter, municipioFilter, sort])
+  }, [query, activeSection, statusFilter, filterField, filterValue, sort])
 
   function openCreateModal() {
     openCreateModalFor(currentSection)
@@ -624,12 +681,18 @@ export default function App() {
             onImportFile={handleImportFile}
             onDownloadTemplate={handleDownloadTemplate}
             showFilters
+            columns={currentSection.columns}
+            sectionKey={currentSection.key}
+            hasVisibilityFilter={hasVisibilityFilter}
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
             statusCounts={statusCounts}
-            municipios={municipios}
-            municipioFilter={municipioFilter}
-            onMunicipioFilterChange={setMunicipioFilter}
+            filterableFields={filterableFields}
+            filterField={filterField}
+            onFilterFieldChange={(value) => { setFilterField(value); setFilterValue('all') }}
+            filterValues={filterValues}
+            filterValue={filterValue}
+            onFilterValueChange={setFilterValue}
             sort={sort}
             onSortChange={setSort}
           />
