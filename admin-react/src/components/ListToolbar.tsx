@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from 'react'
-import { File, Download, LayoutGrid, PlusIcon, Table, Upload } from 'lucide-react'
+import { File, Download, LayoutGrid, PlusIcon, Table, Upload, FileSpreadsheet } from 'lucide-react'
 import { ActionButton } from './ActionButton'
 
 export type ViewMode = 'table' | 'cards'
@@ -84,11 +84,11 @@ export function ListToolbar({
           disabled={!onImportFile}
           title={onImportFile ? 'Importar registros desde Excel o CSV' : undefined}
           >
-          {onDownloadTemplate ? (
-            <ActionButton label="Descargar plantilla" icon={File} onClick={() => void onDownloadTemplate()} />
-          ) : null}
           <Upload size={15} /> Importar
         </button>
+        {onDownloadTemplate ? (
+          <ActionButton label="Descargar plantilla" icon={FileSpreadsheet} onClick={() => void onDownloadTemplate()} />
+        ) : null}
         <input
           ref={fileInputRef}
           type="file"
