@@ -11,7 +11,7 @@ type EntityTableProps = {
   currentSectionKey: SectionKey
   onEdit: (row: Record<string, unknown>) => void
   onDelete: (row: Record<string, unknown>) => void
-  onViewPost?: (row: Record<string, unknown>) => void
+  onView?: (row: Record<string, unknown>) => void
   formatValue: (value: unknown) => ReactNode
   resolveApiPath: (path: string) => string
 }
@@ -23,7 +23,7 @@ export function EntityTable({
   currentSectionKey,
   onEdit,
   onDelete,
-  onViewPost,
+  onView,
   formatValue,
   resolveApiPath,
 }: EntityTableProps) {
@@ -69,8 +69,8 @@ export function EntityTable({
                 ))}
                 <td className="actions-cell">
                   <div className="row-actions">
-                    {currentSectionKey === 'posts' && onViewPost ? (
-                      <ActionButton label="Ver" icon={Eye} onClick={() => onViewPost(row)} />
+                    {onView ? (
+                      <ActionButton label="Ver" icon={Eye} onClick={() => onView(row)} />
                     ) : null}
                     <ActionButton label="Editar" icon={Pencil} onClick={() => onEdit(row)} />
                     <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={() => onDelete(row)} />

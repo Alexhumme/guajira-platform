@@ -147,6 +147,7 @@ export const sections: SectionDefinition[] = [
     icon: Briefcase,
     category: 'gestion',
     entityIdKey: 'id_producto',
+    supportsCardView: true,
     columns: [
       { key: 'nombre', label: 'Producto' },
       { key: 'tipo_producto', label: 'Tipo' },
@@ -172,6 +173,7 @@ export const sections: SectionDefinition[] = [
     icon: Compass,
     category: 'gestion',
     entityIdKey: 'id_ruta',
+    supportsCardView: true,
     columns: [
       { key: 'nombre', label: 'Ruta' },
       { key: 'comunidad', label: 'Comunidad' },

@@ -9,6 +9,8 @@ import { ListToolbar, type ViewMode } from './components/ListToolbar'
 import { Pagination } from './components/Pagination'
 import { PostCard } from './components/PostCard'
 import { PostPreviewModal } from './components/PostPreviewModal'
+import { ProductCard } from './components/ProductCard'
+import { RouteCard } from './components/RouteCard'
 import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
 import { useAuthState, useSectionData } from './lib/hooks'
@@ -200,25 +202,47 @@ export default function App() {
     }
   }
 
-  async function handleViewPost(row: Record<string, unknown>) {
-    const id = String(row.id_post ?? row[Object.keys(row).find((key) => key === 'id_post') ?? ''])
+  async function handleViewRecord(row: Record<string, unknown>) {
+    const id = String(row[currentSection.entityIdKey] ?? '')
     if (!id) return
 
     setPreviewLoading(true)
     try {
-      const data = await readJson<Record<string, unknown>[]>(`/api/posts/${id}/media`)
-      const items = Array.isArray(data)
-        ? data.map((item) => String(item.media_dir ?? ''))
+      const data = await readJson<Array<{ media_dir?: string }>>(
+        `${currentSection.endpoint}/${id}/media`
+      )
+      let items = Array.isArray(data)
+        ? data.map((item) => String(item.media_dir ?? '')).filter(Boolean)
         : []
+      // La portada (rutas) también cuenta como recurso visible
+      const portada = String(row.portada_dir ?? '').trim()
+      if (portada && !items.includes(portada)) items = [portada, ...items]
       setPreviewMedia(items)
       setPreviewPost(row)
     } catch (error) {
-      console.error('Error cargando preview del post:', error)
+      console.error('Error cargando la preview del registro:', error)
       setPreviewMedia([])
       setPreviewPost(row)
     } finally {
       setPreviewLoading(false)
     }
+  }
+
+  /** Renderiza la tarjeta correspondiente a la sección activa (vista de tarjetas). */
+  function renderCard(row: Record<string, unknown>, index: number) {
+    const key = String(row[currentSection.entityIdKey] ?? index)
+    const handlers = {
+      onView: () => handleViewRecord(row),
+      onEdit: () => openEditModal(row),
+      onDelete: () => handleDelete(row),
+    }
+    if (currentSection.key === 'productos') {
+      return <ProductCard key={key} product={row} {...handlers} />
+    }
+    if (currentSection.key === 'rutas') {
+      return <RouteCard key={key} ruta={row} {...handlers} />
+    }
+    return <PostCard key={key} post={row} {...handlers} />
   }
 
   if (authState === 'loading') {
@@ -292,17 +316,7 @@ export default function App() {
             <>
               {viewMode === 'cards' && currentSection.supportsCardView ? (
                 visibleRows.length ? (
-                  <div className="cards-grid">
-                    {visibleRows.map((row, index) => (
-                      <PostCard
-                        key={String(row[currentSection.entityIdKey] ?? index)}
-                        post={row}
-                        onView={() => handleViewPost(row)}
-                        onEdit={() => openEditModal(row)}
-                        onDelete={() => handleDelete(row)}
-                      />
-                    ))}
-                  </div>
+                  <div className="cards-grid">{visibleRows.map(renderCard)}</div>
                 ) : (
                   <div className="empty-state">No hay registros para mostrar.</div>
                 )
@@ -314,7 +328,7 @@ export default function App() {
                   currentSectionKey={currentSection.key}
                   onEdit={openEditModal}
                   onDelete={handleDelete}
-                  onViewPost={currentSection.key === 'posts' ? handleViewPost : undefined}
+                  onView={currentSection.supportsCardView ? handleViewRecord : undefined}
                   formatValue={formatValue}
                   resolveApiPath={resolveApiPath}
                 />
@@ -338,6 +352,7 @@ export default function App() {
             post={previewPost}
             media={previewMedia}
             loading={previewLoading}
+            title={`Preview · ${currentSection.label}`}
             onClose={() => setPreviewPost(null)}
           />
         ) : null}

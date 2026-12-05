@@ -195,6 +195,7 @@
 .preview-avatar span { color: var(--color-foreground); font-weight: 700; font-size: 1.1rem; }
 .preview-author { margin: 0; font-weight: 700; font-size: 1rem; color: var(--color-foreground); }
 .preview-subtitle { margin: 2px 0 0; color: var(--color-muted-foreground); font-size: 0.9rem; font-weight: 400; }
+.preview-name { margin: 0; font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem; color: var(--color-foreground); }
 .preview-description { margin: 0; color: var(--color-foreground); line-height: 1.6; font-weight: 400; }
 .preview-info { display: flex; flex-wrap: wrap; gap: 12px; color: var(--color-muted-foreground); font-size: 0.95rem; }
 .preview-gallery { display: grid; gap: 12px; }

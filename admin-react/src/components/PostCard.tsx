@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, Eye, Film, Heart, MapPin, Pencil, Trash2, User } from 'lucide-react'
 import { readJson, resolveAssetPath } from '../lib/api'
+import { formatDateLong } from '../lib/utils'
 import { ActionButton } from './ActionButton'
 
 type PostCardProps = {
@@ -11,17 +12,6 @@ type PostCardProps = {
 }
 
 const isVideoMedia = (src: string) => /\.(mp4|webm|mov|ogg)$/i.test(src)
-
-// Evita el desfase de zona horaria: toma solo la parte de fecha
-// ('YYYY-MM-DD' o ISO '...T00:00:00.000Z') y la interpreta al mediodía local.
-function formatDate(value: unknown): string {
-  const raw = String(value ?? '').trim()
-  if (!raw) return ''
-  const datePart = /^(\d{4}-\d{2}-\d{2})/.exec(raw)
-  const date = datePart ? new Date(`${datePart[1]}T12:00:00`) : new Date(raw)
-  if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleDateString('es-CO', { day: 'numeric', month: 'long', year: 'numeric' })
-}
 
 /**
  * Tarjeta de post para la vista de tarjetas del admin.
@@ -54,7 +44,7 @@ export function PostCard({ post, onView, onEdit, onDelete }: PostCardProps) {
   const community = String(post.comunidad ?? '').trim()
   const description = String(post.descripcion ?? '').trim()
   const likes = Number(post.likes ?? 0)
-  const fecha = formatDate(post.fecha_registro ?? post.created_at)
+  const fecha = formatDateLong(post.fecha_registro ?? post.created_at)
 
   const initials = author
     .split(/\s+/)

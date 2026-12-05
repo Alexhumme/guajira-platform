@@ -1,36 +1,52 @@
 import type { ReactNode } from 'react'
 import { resolveApiPath } from '../lib/api'
+import { formatCurrency, formatDate } from '../lib/utils'
 
 type PostPreviewModalProps = {
   post: Record<string, unknown>
   media: string[]
   loading: boolean
+  /** Título del modal (varía según la sección: post, producto o ruta) */
+  title?: string
   onClose: () => void
 }
 
-export function PostPreviewModal({ post, media, loading, onClose }: PostPreviewModalProps) {
+export function PostPreviewModal({ post, media, loading, title = 'Preview del post', onClose }: PostPreviewModalProps) {
   const avatarSrc = post.avatar_dir ? resolveApiPath(String(post.avatar_dir)) : ''
+  const author = String(post.miembro ?? post.nombre ?? '').trim()
+  const name = String(post.nombre ?? '').trim()
+  const subtitle = [
+    String(post.comunidad ?? '').trim(),
+    post.fecha_registro ? formatDate(String(post.fecha_registro)) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
       <div className="modal-card preview-modal">
         <div className="modal-header">
-          <h3>Preview del post</h3>
+          <h3>{title}</h3>
           <button type="button" className="modal-close" onClick={onClose}>Cerrar</button>
         </div>
         <div className="preview-card-body">
           <div className="preview-header">
             <div className="preview-avatar">
-              {avatarSrc ? <img src={avatarSrc} alt="Avatar" /> : <span>{String(post.miembro ?? '').charAt(0).toUpperCase() || 'P'}</span>}
+              {avatarSrc ? <img src={avatarSrc} alt="Avatar" /> : <span>{author.charAt(0).toUpperCase() || 'P'}</span>}
             </div>
             <div>
-              <p className="preview-author">{String(post.miembro ?? '')}</p>
-              <p className="preview-subtitle">{String(post.comunidad ?? '')} · {String(post.fecha_registro ?? '')}</p>
+              <p className="preview-author">{author}</p>
+              {subtitle ? <p className="preview-subtitle">{subtitle}</p> : null}
             </div>
           </div>
-          <p className="preview-description">{String(post.descripcion ?? '')}</p>
+          {/* Nombre del registro cuando el autor es otra cosa (ej. producto) */}
+          {name && author && name !== author ? <p className="preview-name">{name}</p> : null}
+          {post.descripcion ? <p className="preview-description">{String(post.descripcion)}</p> : null}
           <div className="preview-info">
-            <span>Likes: {String(post.likes ?? 0)}</span>
+            {post.likes !== undefined && post.likes !== null ? <span>Likes: {String(post.likes)}</span> : null}
+            {post.precio !== undefined && post.precio !== null ? (
+              <span>Precio: {formatCurrency(post.precio)}</span>
+            ) : null}
             <span>{post.visibilidad ? 'Visible' : 'No visible'}</span>
           </div>
           {loading ? (
@@ -59,7 +75,7 @@ export function PostPreviewModal({ post, media, loading, onClose }: PostPreviewM
               ) : null}
             </div>
           ) : (
-            <div className="empty-state">No hay recursos para este post.</div>
+            <div className="empty-state">No hay recursos para este registro.</div>
           )}
         </div>
       </div>
