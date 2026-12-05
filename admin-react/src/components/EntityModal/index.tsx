@@ -57,7 +57,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
     setDirectMediaDataByField({})
     setNestedDraftByField({})
     setMediaModeByField(visibleFields.reduce<Record<string, 'file' | 'url' | 'existing'>>((accumulator, field) => {
-      if (field.type === 'media') accumulator[field.key] = 'file'
+      if (field.type === 'media') accumulator[field.key] = initialValues[field.key] ? 'existing' : 'file'
       return accumulator
     }, {}))
   }, [visibleFields, initialValues, isOpen])

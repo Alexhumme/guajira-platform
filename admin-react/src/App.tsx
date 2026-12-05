@@ -408,7 +408,12 @@ export default function App() {
 
     // Criterios que validan datos de la propia comunidad -> mini formulario de edicion (un solo campo).
     if (key === 'logo') {
-      openCommunityField({ key: 'logo_dir', label: 'Logo de comunidad', type: 'text', placeholder: '/uploads/comunidades/logo.png' }, 'logo_dir', comunidadRow.logo_dir)
+      // El logo se gestiona como un recurso (subir archivo / URL / recurso existente) guardado en `logo_dir`.
+      openCommunityField(
+        { key: 'logo_dir', label: 'Logo de comunidad', type: 'media', uploadEndpoint: '/api/comunidades/upload', allowUrl: true, allowExisting: true, existingSource: '/api/comunidades/uploads' },
+        'logo_dir',
+        comunidadRow.logo_dir
+      )
       return
     }
     if (key === 'descripcion') {
