@@ -5,8 +5,9 @@ import { EntityModal } from './components/EntityModal'
 import { EntityTable } from './components/EntityTable'
 import { MonitoringView } from './components/MonitoringView'
 import { HeaderPanel } from './components/HeaderPanel'
-import { ListToolbar } from './components/ListToolbar'
+import { ListToolbar, type ViewMode } from './components/ListToolbar'
 import { Pagination } from './components/Pagination'
+import { PostCard } from './components/PostCard'
 import { PostPreviewModal } from './components/PostPreviewModal'
 import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
@@ -28,6 +29,7 @@ export default function App() {
   const currentSection = sections.find((section) => section.key === activeSection) ?? sections[0]
   const { rowsBySection, setRowsBySection, loading, error: sectionError } = useSectionData(currentSection.endpoint, activeSection, authState)
   const [query, setQuery] = useState('')
+  const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -271,6 +273,9 @@ export default function App() {
             onQueryChange={setQuery}
             onAdd={currentSection.canMutate !== false ? openCreateModal : undefined}
             canAdd={currentSection.canMutate !== false}
+            showViewToggle={Boolean(currentSection.supportsCardView)}
+            viewMode={viewMode}
+            onViewModeChange={setViewMode}
           />
 
           {loginError ? <p className="auth-error">{loginError}</p> : null}
@@ -285,17 +290,35 @@ export default function App() {
             <MonitoringView rows={visibleRows} emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'} />
           ) : (
             <>
-              <EntityTable
-                rows={visibleRows}
-                columns={currentSection.columns}
-                entityIdKey={currentSection.entityIdKey}
-                currentSectionKey={currentSection.key}
-                onEdit={openEditModal}
-                onDelete={handleDelete}
-                onViewPost={currentSection.key === 'posts' ? handleViewPost : undefined}
-                formatValue={formatValue}
-                resolveApiPath={resolveApiPath}
-              />
+              {viewMode === 'cards' && currentSection.supportsCardView ? (
+                visibleRows.length ? (
+                  <div className="cards-grid">
+                    {visibleRows.map((row, index) => (
+                      <PostCard
+                        key={String(row[currentSection.entityIdKey] ?? index)}
+                        post={row}
+                        onView={() => handleViewPost(row)}
+                        onEdit={() => openEditModal(row)}
+                        onDelete={() => handleDelete(row)}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="empty-state">No hay registros para mostrar.</div>
+                )
+              ) : (
+                <EntityTable
+                  rows={visibleRows}
+                  columns={currentSection.columns}
+                  entityIdKey={currentSection.entityIdKey}
+                  currentSectionKey={currentSection.key}
+                  onEdit={openEditModal}
+                  onDelete={handleDelete}
+                  onViewPost={currentSection.key === 'posts' ? handleViewPost : undefined}
+                  formatValue={formatValue}
+                  resolveApiPath={resolveApiPath}
+                />
+              )}
               <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </>
           )}

@@ -1,6 +1,8 @@
 import type { ColumnDefinition, SectionKey } from '../types'
 import { createElement, type ReactNode } from 'react'
+import { Eye, Pencil, Trash2 } from 'lucide-react'
 import { ToggleCell } from './ToggleCell'
+import { ActionButton } from './ActionButton'
 
 type EntityTableProps = {
   rows: Record<string, unknown>[]
@@ -54,7 +56,7 @@ export function EntityTable({
             {columns.map((column) => (
               <th key={column.key}>{column.label}</th>
             ))}
-            <th style={{ width: 150 }}>Acciones</th>
+            <th style={{ width: 120 }}>Acciones</th>
           </tr>
         </thead>
         <tbody>
@@ -65,19 +67,13 @@ export function EntityTable({
                 {columns.map((column) => (
                   <td key={column.key}>{renderCell(column, row)}</td>
                 ))}
-                <td>
+                <td className="actions-cell">
                   <div className="row-actions">
                     {currentSectionKey === 'posts' && onViewPost ? (
-                      <button className="btn btn-ghost btn-sm" type="button" onClick={() => onViewPost(row)} title="Ver detalles">
-                        Ver
-                      </button>
+                      <ActionButton label="Ver" icon={Eye} onClick={() => onViewPost(row)} />
                     ) : null}
-                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => onEdit(row)} title="Editar">
-                      Editar
-                    </button>
-                    <button className="btn btn-destructive btn-sm" type="button" onClick={() => onDelete(row)} title="Eliminar">
-                      Eliminar
-                    </button>
+                    <ActionButton label="Editar" icon={Pencil} onClick={() => onEdit(row)} />
+                    <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={() => onDelete(row)} />
                   </div>
                 </td>
               </tr>

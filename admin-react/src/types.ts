@@ -44,6 +44,8 @@ export type SectionDefinition = {
   columns: ColumnDefinition[]
   formFields: FormField[]
   emptyMessage?: string
+  /** Permite alternar entre vista de tabla y vista de tarjetas en la toolbar */
+  supportsCardView?: boolean
 }
 
 export type SectionKey =

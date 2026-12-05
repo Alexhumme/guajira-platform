@@ -55,6 +55,137 @@
 .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
 .btn-lg { padding: 12px 20px; font-size: 1rem; }
 
+/* ---------- Botones de acción circulares (con tooltip) ---------- */
+.icon-btn {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+.icon-btn svg { flex-shrink: 0; }
+.icon-btn:hover {
+  background: var(--color-sand);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  transform: translateY(-1px);
+}
+.icon-btn:active { transform: translateY(0); }
+.icon-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+.icon-btn-destructive:hover {
+  background: oklch(0.95 0.12 27);
+  border-color: var(--color-destructive);
+  color: var(--color-destructive);
+}
+.icon-btn-active,
+.icon-btn-active:hover {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+}
+
+/* Tooltip con el nombre de la acción (encima del botón) */
+.icon-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%) translateY(3px);
+  background: var(--color-foreground);
+  color: var(--color-background);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+/* Flechita del tooltip */
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  width: 8px;
+  height: 8px;
+  background: var(--color-foreground);
+  transform: translateX(-50%) translateY(3px) rotate(45deg);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 40;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+.icon-btn:hover::after,
+.icon-btn:focus-visible::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  transition-delay: 250ms;
+}
+.icon-btn:hover::before,
+.icon-btn:focus-visible::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) rotate(45deg);
+  transition-delay: 250ms;
+}
+
+/* Variante con tooltip debajo (toolbar) */
+.icon-btn-below::after {
+  bottom: auto;
+  top: calc(100% + 8px);
+  transform: translateX(-50%) translateY(-3px);
+}
+.icon-btn-below::before {
+  bottom: auto;
+  top: calc(100% + 3px);
+}
+.icon-btn-below:hover::after,
+.icon-btn-below:focus-visible::after {
+  transform: translateX(-50%) translateY(0);
+}
+.icon-btn-below:hover::before,
+.icon-btn-below:focus-visible::before {
+  transform: translateX(-50%) translateY(0) rotate(45deg);
+}
+
+/* ---------- Interruptor de vista (tabla / tarjetas) ---------- */
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-muted);
+}
+.view-toggle .icon-btn {
+  width: 30px;
+  height: 30px;
+  border-color: transparent;
+  background: transparent;
+}
+.view-toggle .icon-btn:hover {
+  background: var(--color-card);
+}
+.view-toggle .icon-btn-active,
+.view-toggle .icon-btn-active:hover {
+  background: var(--color-primary);
+  border-color: transparent;
+  color: var(--color-primary-foreground);
+}
+
 /* ---------- Badges ---------- */
 .badge {
   display: inline-flex;

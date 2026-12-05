@@ -1,4 +1,7 @@
-import { PlusIcon } from 'lucide-react'
+import { LayoutGrid, PlusIcon, Table } from 'lucide-react'
+import { ActionButton } from './ActionButton'
+
+export type ViewMode = 'table' | 'cards'
 
 type ListToolbarProps = {
   title: string
@@ -7,9 +10,23 @@ type ListToolbarProps = {
   onQueryChange: (value: string) => void
   onAdd?: () => void
   canAdd?: boolean
+  /** Muestra el interruptor tabla/tarjetas (secciones con vista de tarjetas) */
+  showViewToggle?: boolean
+  viewMode?: ViewMode
+  onViewModeChange?: (mode: ViewMode) => void
 }
 
-export function ListToolbar({ title, subtitle, query, onQueryChange, onAdd, canAdd = true }: ListToolbarProps) {
+export function ListToolbar({
+  title,
+  subtitle,
+  query,
+  onQueryChange,
+  onAdd,
+  canAdd = true,
+  showViewToggle = false,
+  viewMode = 'table',
+  onViewModeChange,
+}: ListToolbarProps) {
   return (
     <div className="panel-toolbar">
       <div className="panel-toolbar-left">
@@ -17,10 +34,28 @@ export function ListToolbar({ title, subtitle, query, onQueryChange, onAdd, canA
         <p className="panel-subtitle">{subtitle}</p>
       </div>
       <div className="toolbar-actions">
+        {showViewToggle && onViewModeChange ? (
+          <div className="view-toggle" role="group" aria-label="Modo de visualización">
+            <ActionButton
+              label="Ver como tabla"
+              icon={Table}
+              active={viewMode === 'table'}
+              tooltipBelow
+              onClick={() => onViewModeChange('table')}
+            />
+            <ActionButton
+              label="Ver como tarjetas"
+              icon={LayoutGrid}
+              active={viewMode === 'cards'}
+              tooltipBelow
+              onClick={() => onViewModeChange('cards')}
+            />
+          </div>
+        ) : null}
         <input
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          placeholder="Buscar en la tabla…"
+          placeholder="Buscar en los registros…"
           aria-label="Buscar"
         />
         {canAdd && onAdd ? (

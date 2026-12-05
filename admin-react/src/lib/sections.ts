@@ -200,6 +200,7 @@ export const sections: SectionDefinition[] = [
     icon: FileText,
     category: 'contenido',
     entityIdKey: 'id_post',
+    supportsCardView: true,
     columns: [
       { key: 'miembro', label: 'Miembro' },
       { key: 'comunidad', label: 'Comunidad' },

@@ -43,6 +43,14 @@ tbody tr:last-child td { border-bottom: none; }
   flex-wrap: wrap;
 }
 
+/* Celda de acciones: sin recorte para que el tooltip de los botones
+   circulares pueda dibujarse por encima de las filas vecinas */
+.actions-cell {
+  overflow: visible;
+  max-width: none;
+  white-space: nowrap;
+}
+
 /* Fila de "sin resultados" */
 .empty-row td {
   text-align: center;
