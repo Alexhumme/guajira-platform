@@ -353,6 +353,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
   function handleAssetSelect(asset: { id: string; name: string; path: string }) {
     if (!assetPickerField) return
     setSelectedExistingByField((current) => ({ ...current, [assetPickerField.key]: asset.path }))
+    setMediaModeByField((current) => ({ ...current, [assetPickerField.key]: 'existing' }))
     setAssetPickerOpen(false)
     setAssetPickerField(null)
   }
