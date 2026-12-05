@@ -20,6 +20,27 @@ import { formatValue } from './lib/utils'
 import { sections, sectionsByCategory } from './lib/sections'
 import type { FormField, SectionDefinition, SectionKey } from './types'
 
+/** Una fila se considera visible salvo que `visibilidad` sea 0/false. */
+function isRowVisible(row: Record<string, unknown>): boolean {
+  const value = row.visibilidad
+  if (value === null || value === undefined || value === '') return true
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value > 0
+  const normalized = String(value).trim().toLowerCase()
+  return !['0', 'false', 'no', 'oculto', 'no visible'].includes(normalized)
+}
+
+/** Puntaje de madurez de una fila (si existe). */
+function rowScore(row: Record<string, unknown>): number {
+  const raw = row.maturity_score ?? row.score ?? NaN
+  const value = Number(raw)
+  return Number.isFinite(value) ? value : NaN
+}
+
+function rowName(row: Record<string, unknown>): string {
+  return String(row.nombre ?? row.name ?? row.title ?? '').toLowerCase()
+}
+
 type ModalState = {
   open: boolean
   mode: 'create' | 'edit'
@@ -36,6 +57,9 @@ export default function App() {
   const { rowsBySection, setRowsBySection, loading, error: sectionError } = useSectionData(currentSection.endpoint, activeSection, authState)
   const [query, setQuery] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('table')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all')
+  const [municipioFilter, setMunicipioFilter] = useState('all')
+  const [sort, setSort] = useState<'name_asc' | 'score_desc' | 'score_asc'>('name_asc')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
@@ -91,11 +115,57 @@ export default function App() {
 
   const filteredRows = useMemo(() => {
     const term = query.toLowerCase()
-    const data = rowsBySection[activeSection] ?? []
-    if (!term) return data
+    let data = (rowsBySection[activeSection] ?? []).slice()
 
-    return data.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)))
-  }, [activeSection, query, rowsBySection])
+    if (term) data = data.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)))
+
+    if (statusFilter !== 'all') {
+      data = data.filter((row) => (statusFilter === 'visible' ? isRowVisible(row) : !isRowVisible(row)))
+    }
+
+    if (municipioFilter !== 'all') {
+      data = data.filter((row) => String(row.municipio ?? '').toLowerCase() === municipioFilter.toLowerCase())
+    }
+
+    data.sort((a, b) => {
+      if (sort === 'score_desc') return rowScore(b) - rowScore(a)
+      if (sort === 'score_asc') return rowScore(a) - rowScore(b)
+      return rowName(a).localeCompare(rowName(b))
+    })
+
+    return data
+  }, [activeSection, query, rowsBySection, statusFilter, municipioFilter, sort])
+
+  // Filtros reiniciados al cambiar de sección
+  useEffect(() => {
+    setStatusFilter('all')
+    setMunicipioFilter('all')
+    setSort('name_asc')
+  }, [activeSection])
+
+  const sectionRows = rowsBySection[currentSection.key] ?? []
+
+  const municipios = useMemo(() => {
+    const set = new Set<string>()
+    for (const row of sectionRows) {
+      const value = String(row.municipio ?? '').trim()
+      if (value) set.add(value)
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b))
+  }, [sectionRows])
+
+  const visibleCount = useMemo(() => sectionRows.filter(isRowVisible).length, [sectionRows])
+
+  const statusCounts = useMemo(() => {
+    const visible = sectionRows.filter(isRowVisible).length
+    return { all: sectionRows.length, visible, hidden: sectionRows.length - visible }
+  }, [sectionRows])
+
+  const averageScore = useMemo(() => {
+    const scores = sectionRows.map(rowScore).filter((value) => Number.isFinite(value))
+    if (!scores.length) return null
+    return scores.reduce((acc, value) => acc + value, 0) / scores.length
+  }, [sectionRows])
 
   const effectivePageSize = currentSection.key === 'monitoring' ? Math.max(filteredRows.length, 1) : pageSize
   const totalPages = Math.max(1, Math.ceil(filteredRows.length / effectivePageSize))
@@ -106,7 +176,7 @@ export default function App() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, activeSection])
+  }, [query, activeSection, statusFilter, municipioFilter, sort])
 
   function openCreateModal() {
     openCreateModalFor(currentSection)
@@ -526,12 +596,20 @@ export default function App() {
         onSelect={setActiveSection}
         onLogout={handleLogout}
         user={authUser}
+        recordsCount={sectionRows.length}
       />
 
       <main className="main-panel">
-        <HeaderPanel section={currentSection} recordsCount={rowsBySection[currentSection.key]?.length ?? 0} user={authUser} />
+        <HeaderPanel
+          section={currentSection}
+          recordsCount={sectionRows.length}
+          user={authUser}
+          visibleCount={visibleCount}
+          averageScore={averageScore}
+          maxScore={10}
+        />
 
-        <section className="panel-card fade-in">
+        <section className="panel-card toolbar-card fade-in">
           <ListToolbar
             title={currentSection.label}
             subtitle="Datos en vivo desde las rutas del backend."
@@ -545,12 +623,23 @@ export default function App() {
             onExport={handleExport}
             onImportFile={handleImportFile}
             onDownloadTemplate={handleDownloadTemplate}
+            showFilters
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            statusCounts={statusCounts}
+            municipios={municipios}
+            municipioFilter={municipioFilter}
+            onMunicipioFilterChange={setMunicipioFilter}
+            sort={sort}
+            onSortChange={setSort}
           />
+        </section>
 
-          {loginError ? <p className="auth-error">{loginError}</p> : null}
+        {loginError ? <p className="auth-error">{loginError}</p> : null}
 
-          {sectionError ? <p className="auth-error">No se pudo conectar con el backend: {sectionError}</p> : null}
+        {sectionError ? <p className="auth-error">No se pudo conectar con el backend: {sectionError}</p> : null}
 
+        <div className="panel-content">
           {loading ? (
             <div className="empty-state">
               <Loader2 className="spin" size={18} /> Cargando datos del panel…
@@ -588,7 +677,7 @@ export default function App() {
               <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
             </>
           )}
-        </section>
+        </div>
 
         <EntityModal
           isOpen={modalState.open}

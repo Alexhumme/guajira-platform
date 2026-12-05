@@ -4,16 +4,25 @@
 
 /* Shell principal */
 .app-shell {
-  display: grid;
-  grid-template-columns: 260px 1fr;
+  display: flex;
+  flex-direction: column;
   min-height: 100vh;
+  min-width: 0;
+  max-width: 100%;
+  /* NO se usa overflow-x aquí: rompería el `position: sticky` del sidebar.
+     El overflow horizontal se evita con min-width:0 / max-width + overflow-x en body. */
   background-color: var(--color-sand);
+}
+
+/* En pantallas anchas, sidebar + contenido en fila */
+@media (min-width: 901px) {
+  .app-shell { flex-direction: row; align-items: stretch; }
 }
 
 /* ---------- Sidebar ---------- */
 .sidebar-card {
   padding: 0;
-  background: var(--color-card);
+  background: var(--color-background);
   border-right: 1px solid var(--color-border);
   display: flex;
   flex-direction: column;
@@ -21,6 +30,10 @@
   position: sticky;
   top: 0;
   z-index: 30;
+  width: 260px;
+  flex-shrink: 0;
+  min-width: 0;
+  transition: transform var(--transition-base);
 }
 
 .sidebar-inner {
@@ -193,12 +206,23 @@
 
 /* ---------- Main panel ---------- */
 .main-panel {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: 100%;
+  margin-inline: auto;
+  max-width: min(1440px, 100%);
   padding: 24px;
   display: grid;
   gap: 20px;
-  grid-template-rows: auto 1fr;
+  align-content: start;
   min-height: 100vh;
 }
+
+/* ---------- Barra superior móvil (hamburguesa) ---------- */
+.mobile-topbar { display: none; }
+
+/* Overlay que cierra el menú en móvil */
+.sidebar-overlay { display: none; }
 
 /* ---------- Tarjeta de panel (secciones) ---------- */
 .panel-card {
@@ -207,53 +231,115 @@
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-sm);
   padding: 20px 24px;
+  min-width: 0;
 }
 
-/* ---------- Header ---------- */
+/* Toolbar como tarjeta propia, claramente separada del contenido */
+.toolbar-card {
+  padding: 16px 20px;
+}
+
+/* Contenido del panel: tarjetas individuales, sin fondo general */
+.panel-content {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  background: transparent;
+}
+
+/* ---------- Header (hero-card) ---------- */
 .hero-card {
   background: var(--color-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-md);
-  padding: 24px 28px;
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 16px;
 }
-.header-left { display: flex; flex-direction: column; gap: 6px; }
+@media (min-width: 768px) {
+  .hero-card { flex-direction: row; align-items: center; justify-content: space-between; padding: 24px 28px; }
+}
+.header-left { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .header-eyebrow {
-  margin: 0;
+  margin: 0 0 4px;
   text-transform: uppercase;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   color: var(--color-primary);
   font-size: 0.7rem;
-  font-weight: 800;
-  font-family: var(--font-serif);
+  font-weight: 700;
+  font-family: var(--font-sans);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-eyebrow::after {
+  content: '';
+  display: inline-block;
+  width: 4px; height: 4px; border-radius: 999px;
+  background: var(--color-border);
+}
+/* Estado "Datos en vivo" */
+.status-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: oklch(0.45 0.16 145);
+  background: oklch(0.94 0.12 145 / 0.6);
+  border: 1px solid oklch(0.85 0.12 145 / 0.8);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.status-live::before {
+  content: '';
+  width: 6px; height: 6px; border-radius: 999px;
+  background: oklch(0.62 0.18 145);
 }
 .hero-card h1 {
   margin: 0;
-  font-size: 1.9rem;
+  font-size: 1.5rem;
   font-family: var(--font-serif);
+  font-weight: 700;
   color: var(--color-foreground);
+  letter-spacing: -0.01em;
 }
+@media (min-width: 640px) { .hero-card h1 { font-size: 1.875rem; } }
 .hero-card p {
-  margin: 4px 0 0;
+  margin: 2px 0 0;
   color: var(--color-muted-foreground);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
 }
+@media (min-width: 640px) { .hero-card p { font-size: 0.875rem; } }
 /* Antetítulo del hero (HeaderPanel): necesita mayor especificidad que .hero-card p */
 .hero-card .eyebrow {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   text-transform: uppercase;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.14em;
   color: var(--color-primary);
   font-size: 0.7rem;
-  font-weight: 800;
-  font-family: var(--font-serif);
+  font-weight: 700;
+  font-family: var(--font-sans);
 }
-.header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; flex-wrap: wrap; }
+
+/* Mini KPIs integrados en el hero */
+.hero-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; flex-shrink: 0; }
+.kpi {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  background: var(--color-background);
+  min-width: 0;
+}
+.kpi p { margin: 0; font-size: 0.7rem; font-weight: 500; color: var(--color-muted-foreground); }
+.kpi strong { display: block; margin-top: 2px; font-size: 1.05rem; font-weight: 700; color: var(--color-foreground); line-height: 1.2; }
+.kpi strong span { font-size: 0.7rem; font-weight: 400; color: var(--color-muted-foreground); }
+.kpi.kpi-ok { background: oklch(0.94 0.12 145 / 0.4); border-color: oklch(0.85 0.12 145 / 0.8); }
+.kpi.kpi-ok p { color: oklch(0.45 0.16 145); }
+.kpi.kpi-ok strong { color: oklch(0.45 0.16 145); }
 .pill {
   display: inline-flex;
   align-items: center;
@@ -266,3 +352,5 @@
   font-size: 0.85rem;
   border: 1px solid var(--color-clay-soft);
 }
+
+.hero-eyebrow-row { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap; }

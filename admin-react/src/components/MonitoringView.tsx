@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, MapPin, Globe, Pencil, Trash2, ChevronLeft } from 'lucide-react'
+import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, MapPin, Globe, Pencil, Trash2, ChevronLeft, ArrowRight } from 'lucide-react'
 import { ActionButton } from './ActionButton'
 import { readJson, resolveApiPath } from '../lib/api'
 
@@ -84,10 +84,11 @@ function MonitoringRing({ score, maxScore, color }: { score: number; maxScore: n
 function MonitoringCard({ row, onSelect }: { row: Record<string, unknown>; onSelect: (id: string | number) => void }) {
   const score = Number(row.maturity_score ?? 0)
   const rawLevel = row.maturity_level as MaturityLevel | undefined
-  const color = rawLevel?.color ?? '#16a34a'
   const maxScore = Number((rawLevel as Record<string, unknown> | undefined)?.maxScore) || MAX_MATURITY
   const satisfied = Number.isFinite(score) ? score : 0
   const pct = Math.round((satisfied / (maxScore || 1)) * 100)
+  const remaining = Math.max(0, maxScore - satisfied)
+  const progressColor = satisfied === 0 ? 'seg-empty' : satisfied <= 3 ? 'seg-crimson' : satisfied <= 6 ? 'seg-amber' : 'seg-emerald'
   const logo = String(row.logo_dir ?? '')
   const initials = String(row.nombre ?? '').trim().charAt(0).toUpperCase() || 'C'
   const municipio = String(row.municipio ?? '')
@@ -102,25 +103,43 @@ function MonitoringCard({ row, onSelect }: { row: Record<string, unknown>; onSel
       role="button"
       aria-label={`Ver detalle de madurez de la comunidad ${String(row.nombre ?? '')}`}
     >
-      <div className="monitoring-card-top">
-        <div className="monitoring-ring-wrap">
-          <MonitoringRing score={satisfied} maxScore={maxScore} color={color} />
+      {/* Cabecera: comunidad + municipio; logo en lugar del badge de categoría */}
+      <div className="monitoring-card-header">
+        <div className="monitoring-card-meta">
+          <h4 className="monitoring-card-name">{String(row.nombre ?? '')}</h4>
+          <p className="monitoring-card-municipio"><MapPin size={12} /> <span>{municipio}</span></p>
         </div>
-        <div className="monitoring-card-score">
-          <strong>{satisfied}</strong>
-          <span>/{maxScore}</span>
-          <em>criterios</em>
-        </div>
+        <span className="monitoring-card-logo" aria-label="Logo de la comunidad">
+          {logo ? <img src={resolveApiPath(logo)} alt={`Logo de ${String(row.nombre ?? '')}`} /> : <span>{initials}</span>}
+        </span>
       </div>
 
-      <div className="monitoring-card-logo">
-        {logo ? <img src={resolveApiPath(logo)} alt={String(row.nombre ?? '')} /> : <span>{initials}</span>}
+      {/* Cuerpo: indicador único de madurez */}
+      <div className="monitoring-card-body">
+        <div className="monitoring-card-maturity-head">
+          <span>Madurez de marca</span>
+          <div className="monitoring-card-maturity-value">
+            <strong>{satisfied}/{maxScore}</strong>
+            <span>criterios ({pct}%)</span>
+          </div>
+        </div>
+        <div className="monitoring-segments" role="progressbar" aria-valuenow={satisfied} aria-valuemin={0} aria-valuemax={maxScore}>
+          {Array.from({ length: maxScore }).map((_, i) => (
+            <span key={i} className={`seg ${i < satisfied ? progressColor : 'seg-idle'}`} />
+          ))}
+        </div>
+        <p className="monitoring-card-hint">
+          {satisfied >= maxScore
+            ? <span className="hint-ok">✓ Perfil completo y validado</span>
+            : <>Faltan <strong>{remaining}</strong> {remaining === 1 ? 'criterio' : 'criterios'} para completar</>}
+        </p>
       </div>
 
-      <h4 className="monitoring-card-name">{String(row.nombre ?? '')}</h4>
-      <p className="muted">{municipio}</p>
-
-      <span className={`maturity-badge ${visibilidad ? '' : 'is-hidden'}`}>{visibilidad ? 'Visible' : 'No visible'}</span>
+      {/* Pie: estado + acción */}
+      <div className="monitoring-card-footer">
+        <span className={`maturity-badge ${visibilidad ? '' : 'is-hidden'}`}>{visibilidad ? 'Visible' : 'No visible'}</span>
+        <span className="monitoring-card-action">Evaluar criterios <ArrowRight size={14} /></span>
+      </div>
     </article>
   )
 }

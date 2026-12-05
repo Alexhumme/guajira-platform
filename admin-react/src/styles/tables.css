@@ -4,14 +4,17 @@
 
 /* ---------- Tabla principal ---------- */
 .table-wrap {
-  overflow-x: auto;
+  overflow: hidden;
+  overflow-x: scroll;
   border-radius: var(--radius-lg);
   border: 1px solid var(--color-border);
-  overflow: hidden;
   max-width: 100%;
+  /* Tarjeta individual con fondo propio (el panel no tiene fondo general) */
+  background: var(--color-card);
+  box-shadow: var(--shadow-sm);
 }
 table { width: 100%; border-collapse: collapse; }
-thead { background: var(--color-sand); }
+thead { background: var(--color-foreground); }
 th, td { padding: 14px 12px; text-align: center; border-bottom: 1px solid var(--color-border); }
 th {
   color: var(--color-muted-foreground);
@@ -31,7 +34,7 @@ td {
 tbody tr {
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
-tbody tr:hover { background: var(--color-sand); }
+tbody tr:hover { background: var(--color-border); }
 tbody tr.even-row { background: oklch(0.975 0.01 72 / 0.55); }
 tbody tr.even-row:hover { background: var(--color-sand); }
 tbody tr.row-selected { background: oklch(0.95 0.04 75); border-left: 3px solid var(--color-primary); }

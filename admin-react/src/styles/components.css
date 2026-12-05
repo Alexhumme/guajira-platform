@@ -230,11 +230,11 @@
 /* ---------- Toolbar del panel (ListToolbar) ---------- */
 .panel-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
   flex-wrap: wrap;
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 .panel-toolbar-left { display: flex; flex-direction: column; gap: 4px; }
 .panel-toolbar h3 {
@@ -279,3 +279,58 @@
   padding: 32px 0;
   font-size: 0.95rem;
 }
+
+/* Toolbar: barra principal + filtros */
+.panel-toolbar-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+/* Filtros y ordenanza en la toolbar */
+.toolbar-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+  margin-top: 12px;
+}
+.filter-tabs {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.filter-tab {
+  border: none;
+  background: transparent;
+  color: var(--color-muted-foreground);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+.filter-tab:hover { color: var(--color-foreground); }
+.filter-tab.active { background: var(--color-card); color: var(--color-foreground); box-shadow: var(--shadow-sm); }
+.filter-count { margin-left: 4px; font-size: 0.7rem; color: var(--color-muted-foreground); }
+.filter-select {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  padding: 8px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  cursor: pointer;
+}
+.filter-select:focus { outline: none; border-color: var(--color-ring); }

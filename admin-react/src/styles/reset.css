@@ -11,9 +11,11 @@ body {
   background: var(--color-background);
   color: var(--color-foreground);
   -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
-#root { min-height: 100vh; }
+#root { min-height: 100vh; min-width: 0; max-width: 100%; }
 
 button, input, textarea, select { font: inherit; }
 
