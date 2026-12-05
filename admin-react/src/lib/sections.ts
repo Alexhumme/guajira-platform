@@ -293,7 +293,7 @@ export const sections: SectionDefinition[] = [
     icon: LayoutGrid,
     category: 'sistema',
     entityIdKey: 'id_comunidad',
-    supportsCardView: true,
+    supportsCardView: false,
     columns: [
       { key: 'nombre', label: 'Comunidad' },
       { key: 'municipio', label: 'Municipio' },
