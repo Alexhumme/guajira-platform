@@ -91,13 +91,13 @@ export function MediaField({
               </option>
             ))}
           </select>
-          <button type="button" className="secondary-action btn-sm" onClick={onOpenAssetPicker}>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenAssetPicker}>
             Examinar todos los recursos
           </button>
         </div>
       ) : null}
 
-      <button type="button" className="secondary-action" onClick={onAddMedia}>
+      <button type="button" className="btn btn-secondary" onClick={onAddMedia}>
         Agregar recurso
       </button>
 
@@ -123,7 +123,7 @@ export function MediaField({
                 <img src={resolveAssetPath(item.media_dir)} alt={`Recurso de ${item.media_dir}`} />
               ) : null}
               <span>{String(item.media_dir ?? 'Sin ruta')}</span>
-              <button type="button" className="danger-action" onClick={() => onRemoveNestedItem(item)}>
+              <button type="button" className="btn btn-destructive btn-sm" onClick={() => onRemoveNestedItem(item)}>
                 Eliminar
               </button>
             </div>

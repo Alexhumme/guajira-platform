@@ -36,8 +36,8 @@
   .menu-toggle { display: flex; }
   .nav-list { display: none; }
   .nav-list.open { display: grid; }
-  .logout-button { display: none; }
-  .logout-button.open { display: flex; }
+  .nav-fixed-bottom { display: none; }
+  .nav-fixed-bottom.open { display: block; }
   .main-panel { padding: 16px; }
   .hero-card { padding: 18px 20px; }
   .hero-card h1 { font-size: 1.5rem; }

@@ -160,6 +160,11 @@
 }
 
 /* Botón cerrar sesión */
+.nav-fixed-bottom {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border);
+  padding-top: 4px;
+}
 .logout-button {
   margin: 12px 16px;
   width: auto;
@@ -195,6 +200,15 @@
   min-height: 100vh;
 }
 
+/* ---------- Tarjeta de panel (secciones) ---------- */
+.panel-card {
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+}
+
 /* ---------- Header ---------- */
 .hero-card {
   background: var(--color-card);
@@ -228,6 +242,16 @@
   margin: 4px 0 0;
   color: var(--color-muted-foreground);
   font-size: 0.95rem;
+}
+/* Antetítulo del hero (HeaderPanel): necesita mayor especificidad que .hero-card p */
+.hero-card .eyebrow {
+  margin: 0 0 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-family: var(--font-serif);
 }
 .header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
 .pill {

@@ -88,7 +88,7 @@ export function AssetPickerModal({
             onChange={(e) => setSearch(e.target.value)}
             autoFocus
           />
-          <button type="button" className="btn-ghost btn-sm" onClick={onClose}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={16} />
           </button>
         </div>

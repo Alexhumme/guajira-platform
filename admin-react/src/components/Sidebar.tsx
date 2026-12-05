@@ -25,7 +25,7 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
   const categoryOrder: SectionCategory[] = ['gestion', 'contenido', 'territorio', 'sistema']
 
   return (
-    <aside className="sidebar-card">
+    <aside className={navOpen ? 'sidebar-card open' : 'sidebar-card'}>
       <div className="sidebar-inner">
         <div className="brand-box">
           <div className="brand-mark">C</div>
@@ -63,7 +63,7 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
             return (
               <div key={category} className="nav-category">
                 <p className="nav-category-title">{catInfo.label}</p>
-                <nav className="nav-list">
+                <nav className={navOpen ? 'nav-list open' : 'nav-list'}>
                   {catSections.map((section) => (
                     <button
                       key={section.key}
@@ -84,7 +84,7 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
           })}
         </div>
 
-        <div className="nav-fixed-bottom">
+        <div className={navOpen ? 'nav-fixed-bottom open' : 'nav-fixed-bottom'}>
           <button className="logout-button" type="button" onClick={onLogout}>
             <LogOut size={16} /> Cerrar sesión
           </button>

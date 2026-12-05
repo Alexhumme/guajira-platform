@@ -32,6 +32,8 @@ tbody tr {
   transition: background var(--transition-fast), transform var(--transition-fast);
 }
 tbody tr:hover { background: var(--color-sand); }
+tbody tr.even-row { background: oklch(0.975 0.01 72 / 0.55); }
+tbody tr.even-row:hover { background: var(--color-sand); }
 tbody tr.row-selected { background: oklch(0.95 0.04 75); border-left: 3px solid var(--color-primary); }
 tbody tr:last-child td { border-bottom: none; }
 
@@ -39,6 +41,14 @@ tbody tr:last-child td { border-bottom: none; }
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+/* Fila de "sin resultados" */
+.empty-row td {
+  text-align: center;
+  color: var(--color-muted-foreground);
+  font-size: 0.9rem;
+  padding: 24px;
 }
 
 /* ---------- Toggle en celdas de tabla ---------- */

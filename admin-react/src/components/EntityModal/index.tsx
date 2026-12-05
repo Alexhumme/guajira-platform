@@ -428,8 +428,8 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
               )
             })}
           <div className="modal-actions">
-            <button type="button" className="secondary-action" onClick={onClose}>Cancelar</button>
-            <button type="submit" disabled={isDisabled}>{isSubmitting ? 'Guardando...' : 'Guardar'}</button>
+            <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
+            <button type="submit" className="btn btn-primary" disabled={isDisabled}>{isSubmitting ? 'Guardando...' : 'Guardar'}</button>
           </div>
         </form>
       </div>

@@ -105,6 +105,23 @@
   font-weight: 700;
 }
 
+/* ---------- Indicadores de madurez ---------- */
+.indicator-list {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: grid;
+  gap: 4px;
+}
+.indicator-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+}
+.indicator-ok { color: var(--color-success); }
+.indicator-fail { color: var(--color-destructive); }
+
 /* ---------- Previews ---------- */
 .preview-list { display: flex; flex-direction: column; gap: 10px; }
 .preview-item {

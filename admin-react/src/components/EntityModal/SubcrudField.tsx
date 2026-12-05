@@ -77,7 +77,7 @@ export function SubcrudField({ field, items, draft, optionsByField, onDraftChang
             </label>
           </div>
         ))}
-        <button type="button" className="secondary-action" onClick={onAdd} style={{ gridColumn: '1 / -1' }}>
+        <button type="button" className="btn btn-secondary" onClick={onAdd} style={{ gridColumn: '1 / -1' }}>
           Agregar {field.label}
         </button>
       </div>
@@ -85,7 +85,7 @@ export function SubcrudField({ field, items, draft, optionsByField, onDraftChang
         {items.length ? items.map((item) => (
           <div key={String(item.id ?? JSON.stringify(item))} className="nested-list-item">
             <span>{itemLabel(item)}</span>
-            <button type="button" className="danger-action" onClick={() => onRemove(item)}>
+            <button type="button" className="btn btn-destructive btn-sm" onClick={() => onRemove(item)}>
               Eliminar
             </button>
           </div>
