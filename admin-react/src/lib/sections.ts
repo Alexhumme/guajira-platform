@@ -146,7 +146,7 @@ export const sections: SectionDefinition[] = [
     endpoint: '/api/productos',
     description: 'Inventario y visibilidad.',
     icon: Briefcase,
-    category: 'gestion',
+    category: 'contenido',
     entityIdKey: 'id_producto',
     supportsCardView: true,
     columns: [

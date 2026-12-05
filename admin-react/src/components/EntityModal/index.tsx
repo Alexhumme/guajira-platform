@@ -70,7 +70,9 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       const nestedSelectFields = visibleFields.flatMap((field) => (field.type === 'subcrud' ? (field.nestedFields ?? [])
         .filter((nestedField) => nestedField.type === 'select' && nestedField.optionSource)
         .map((nestedField) => ({ parentKey: field.key, field: nestedField })) : []))
-      const nestedFields = visibleFields.filter((field) => (field.type === 'media' || field.type === 'subcrud') && field.nestedEndpoint && field.nestedCollectionKey)
+      // Se cargan opciones de recursos existentes para cualquier campo media/subcrud con fuente (p. ej. logo directo).
+      const sourceFields = visibleFields.filter((field) => (field.type === 'media' || field.type === 'subcrud') && ((field.nestedEndpoint && field.nestedCollectionKey) || (field.allowExisting && field.existingSource)))
+      const nestedFields = sourceFields.filter((field) => field.nestedEndpoint && field.nestedCollectionKey)
 
       const selectPromises = selectFields.map(async (field) => {
         try {
