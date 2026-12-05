@@ -73,6 +73,8 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       // Se cargan opciones de recursos existentes para cualquier campo media/subcrud con fuente (p. ej. logo directo).
       const sourceFields = visibleFields.filter((field) => (field.type === 'media' || field.type === 'subcrud') && ((field.nestedEndpoint && field.nestedCollectionKey) || (field.allowExisting && field.existingSource)))
       const nestedFields = sourceFields.filter((field) => field.nestedEndpoint && field.nestedCollectionKey)
+      // Campos con recursos existentes (`allowExisting` + `existingSource`), tengan o no endpoint anidado.
+      const existingSourceFields = sourceFields.filter((field) => field.allowExisting && field.existingSource)
 
       const selectPromises = selectFields.map(async (field) => {
         try {
@@ -84,7 +86,6 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
         }
       })
 
-      const existingOptions: Record<string, SelectOption[]> = {}
       const nestedSelectPromises = nestedSelectFields.map(async ({ parentKey, field }) => {
         try {
           const data = await readJson<Record<string, unknown>[]>(field.optionSource!)
@@ -94,26 +95,28 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
           return { parentKey, key: field.key, options: field.options ?? [] }
         }
       })
+      // Opciones de recursos existentes para cualquier campo media/subcrud con `allowExisting` + `existingSource`.
+      const existingOptionsPromises = existingSourceFields.map(async (field): Promise<{ key: string; options: SelectOption[] }> => {
+        try {
+          const resolvedSource = interpolatePath(field.existingSource!, initialValues)
+          const data = await readJson<Array<string | Record<string, unknown>>>(resolvedSource)
+          const options: SelectOption[] = Array.isArray(data)
+            ? data.map((value) => {
+              if (typeof value === 'string') return { value, label: value }
+              if (value && typeof value.media_dir === 'string') return { value: value.media_dir, label: value.media_dir }
+              return { value: guessOptionValue(value), label: guessOptionLabel(value) }
+            })
+            : []
+          return { key: field.key, options }
+        } catch (error) {
+          console.error('No se pudieron cargar opciones existentes para', field.key, field.existingSource, error)
+          return { key: field.key, options: [] }
+        }
+      })
+
       const nestedPromises = nestedFields.map(async (field) => {
         const items: NestedItem[] = []
         const removedIds: string[] = []
-
-        if (field.existingSource && field.allowExisting) {
-          try {
-            const resolvedSource = interpolatePath(field.existingSource, initialValues)
-            const data = await readJson<Array<string | Record<string, unknown>>>(resolvedSource)
-            existingOptions[field.key] = Array.isArray(data)
-              ? data.map((value) => {
-                if (typeof value === 'string') return { value, label: value }
-                if (typeof value.media_dir === 'string') return { value: value.media_dir, label: value.media_dir }
-                return { value: guessOptionValue(value), label: guessOptionLabel(value) }
-              })
-              : []
-          } catch (error) {
-            console.error('No se pudieron cargar opciones existentes para', field.key, field.existingSource, error)
-            existingOptions[field.key] = []
-          }
-        }
 
         const entityId = initialValues.id_comunidad ?? initialValues.id ?? Object.entries(initialValues).find(([key]) => key.startsWith('id_'))?.[1]
         if (entityId && field.nestedEndpoint && field.nestedCollectionKey) {
@@ -150,6 +153,12 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
         return accumulator
       }, {}))
 
+      const loadedExisting = await Promise.all(existingOptionsPromises)
+      setExistingOptionsByField(loadedExisting.reduce<Record<string, SelectOption[]>>((accumulator, item) => {
+        accumulator[item.key] = item.options
+        return accumulator
+      }, {}))
+
       const loadedNested = await Promise.all(nestedPromises)
       setNestedItemsByField((current) => loadedNested.reduce<Record<string, NestedItem[]>>((accumulator, item) => {
         accumulator[item.key] = item.items
@@ -159,7 +168,6 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
         accumulator[item.key] = item.removedIds
         return accumulator
       }, { ...current }))
-      setExistingOptionsByField(existingOptions)
     }
 
     void loadOptionsAndNestedItems()
@@ -199,7 +207,9 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
   async function handleAddMedia(field: FormField) {
     const currentMode = mediaModeByField[field.key] ?? 'file'
-    const existingValue = selectedExistingByField[field.key]
+    const currentValueRaw = typeof values[field.key] === 'string' ? (values[field.key] as string) : ''
+    const currentValue = currentValueRaw.startsWith('data:') ? '' : currentValueRaw
+    const existingValue = selectedExistingByField[field.key] || currentValue
     const urlValue = mediaUrlByField[field.key]
     const fileInput = fileInputRefs.current[field.key]
     const file = fileInput?.files?.[0]
@@ -225,6 +235,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
     if (!mediaDir) return
 
+    const isNested = Boolean(field.nestedEndpoint && field.nestedCollectionKey)
     const newItem: NestedItem = {
       id: `new-${Date.now()}`,
       media_dir: mediaDir,
@@ -234,7 +245,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       isExisting: currentMode === 'existing',
     }
 
-    if (field.nestedEndpoint && field.nestedCollectionKey) {
+    if (isNested) {
       setNestedItemsByField((current) => ({
         ...current,
         [field.key]: [...(current[field.key] ?? []), newItem],
@@ -253,7 +264,12 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       }))
     }
     setMediaUrlByField((current) => ({ ...current, [field.key]: '' }))
-    setSelectedExistingByField((current) => ({ ...current, [field.key]: '' }))
+    // En modo `existing` se conserva la selección para que el selector la muestre y se envíe;
+    // para recursos anidados se limpia porque el recurso pasa a la lista anidada.
+    setSelectedExistingByField((current) => ({
+      ...current,
+      [field.key]: currentMode === 'existing' && !isNested ? (mediaDir ?? current[field.key] ?? '') : '',
+    }))
     if (fileInput) fileInput.value = ''
   }
 
@@ -315,10 +331,12 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
         if (uploaded) payload[field.key] = uploaded
       }
       if (mode === 'url') {
-        payload[field.key] = mediaUrlByField[field.key] ?? values[field.key] ?? ''
+        payload[field.key] = mediaUrlByField[field.key] || values[field.key] || ''
       }
       if (mode === 'existing') {
-        payload[field.key] = selectedExistingByField[field.key] ?? values[field.key] ?? ''
+        const currentRaw = typeof values[field.key] === 'string' ? (values[field.key] as string) : ''
+        const currentValue = currentRaw.startsWith('data:') ? '' : currentRaw
+        payload[field.key] = selectedExistingByField[field.key] || currentValue || ''
       }
     }
     return Object.entries(payload).reduce<Record<string, unknown>>((accumulator, [key, value]) => {
@@ -352,8 +370,16 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
   function handleAssetSelect(asset: { id: string; name: string; path: string }) {
     if (!assetPickerField) return
-    setSelectedExistingByField((current) => ({ ...current, [assetPickerField.key]: asset.path }))
-    setMediaModeByField((current) => ({ ...current, [assetPickerField.key]: 'existing' }))
+    const key = assetPickerField.key
+    const isNested = Boolean(assetPickerField.nestedEndpoint && assetPickerField.nestedCollectionKey)
+    setSelectedExistingByField((current) => ({ ...current, [key]: asset.path }))
+    setMediaModeByField((current) => ({ ...current, [key]: 'existing' }))
+    if (!isNested) {
+      // Campo de recurso directo: reflejar la selección en el valor del formulario y la vista previa.
+      setValues((current) => ({ ...current, [key]: asset.path }))
+      setDirectMediaDataByField((current) => ({ ...current, [key]: {} }))
+    }
+    setAssetPickerValue(asset.path)
     setAssetPickerOpen(false)
     setAssetPickerField(null)
   }
@@ -402,7 +428,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
                     options={existingOptionsByField[field.key] ?? []}
                     mode={mediaModeByField[field.key] ?? 'file'}
                     mediaUrl={mediaUrlByField[field.key] ?? ''}
-                    selectedExisting={selectedExistingByField[field.key] ?? ''}
+                    selectedExisting={selectedExistingByField[field.key] || (typeof value === 'string' && !value.startsWith('data:') ? value : '')}
                     nestedItems={nestedItemsByField[field.key] ?? []}
                     directMediaData={directMediaDataByField[field.key]}
                     fileInputRef={(element) => { fileInputRefs.current[field.key] = element }}
