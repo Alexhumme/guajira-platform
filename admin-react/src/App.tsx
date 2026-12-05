@@ -95,24 +95,29 @@ export default function App() {
     return data.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)))
   }, [activeSection, query, rowsBySection])
 
-  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize))
+  const effectivePageSize = currentSection.key === 'monitoring' ? Math.max(filteredRows.length, 1) : pageSize
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / effectivePageSize))
   const visibleRows = useMemo(() => {
-    const startIndex = (page - 1) * pageSize
-    return filteredRows.slice(startIndex, startIndex + pageSize)
-  }, [filteredRows, page])
+    const startIndex = (page - 1) * effectivePageSize
+    return filteredRows.slice(startIndex, startIndex + effectivePageSize)
+  }, [filteredRows, page, effectivePageSize])
 
   useEffect(() => {
     setPage(1)
   }, [query, activeSection])
 
   function openCreateModal() {
-    setLoginError('')
-    setModalState({ open: true, mode: 'create', section: currentSection })
+    openCreateModalFor(currentSection)
   }
 
-  function openEditModal(row: Record<string, unknown>) {
+  function openCreateModalFor(section: SectionDefinition) {
     setLoginError('')
-    setModalState({ open: true, mode: 'edit', section: currentSection, initialValues: row })
+    setModalState({ open: true, mode: 'create', section })
+  }
+
+  function openEditModal(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
+    setLoginError('')
+    setModalState({ open: true, mode: 'edit', section, initialValues: row })
   }
 
   async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>): Promise<string[]> {
@@ -187,15 +192,15 @@ export default function App() {
     }
   }
 
-  async function handleDelete(row: Record<string, unknown>) {
-    const id = row[currentSection.entityIdKey]
+  async function handleDelete(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
+    const id = row[section.entityIdKey]
     if (!id || !window.confirm('¿Deseas eliminar este registro?')) return
 
     try {
-      await deleteRecord(`${currentSection.endpoint}/${id}`)
+      await deleteRecord(`${section.endpoint}/${id}`)
       setRowsBySection((current) => ({
         ...current,
-        [currentSection.key]: (current[currentSection.key] ?? []).filter((item) => String(item[currentSection.entityIdKey]) !== String(id)),
+        [section.key]: (current[section.key] ?? []).filter((item) => String(item[section.entityIdKey]) !== String(id)),
       }))
     } catch (error) {
       console.error(error)
@@ -352,6 +357,38 @@ export default function App() {
     await downloadImportTemplate(currentSection)
   }
 
+  /** Abre el formulario de creación del dato que se quiere aportar según el criterio de monitoreo. */
+  function handleCriterionAction(key: string) {
+    const sectionKeysByCriterion: Record<string, SectionKey> = {
+      logo: 'comunidades',
+      descripcion: 'comunidades',
+      fotos: 'comunidades',
+      lider_definido: 'miembros',
+      mas_de_10_miembros: 'miembros',
+      contacto: 'comunidades',
+      redes_sociales: 'comunidades',
+      hasta_3_posts: 'posts',
+      hasta_3_productos: 'productos',
+      hasta_1_ruta: 'rutas',
+    }
+    const sectionKey = sectionKeysByCriterion[key] ?? 'comunidades'
+    const section = sections.find((item) => item.key === sectionKey) ?? currentSection
+    openCreateModalFor(section)
+  }
+
+  /** Abre la comunidad en la plataforma pública. */
+  function handleViewMonitoringCommunity(row: Record<string, unknown>) {
+    const nombre = String(row.nombre ?? '')
+    const slug = nombre
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+    window.open(`https://comured.appsennovaguajira.com/comunidades/${slug}`, '_blank')
+  }
+
   /** Renderiza la tarjeta correspondiente a la sección activa (vista de tarjetas). */
   function renderCard(row: Record<string, unknown>, index: number) {
     const key = String(row[currentSection.entityIdKey] ?? index)
@@ -438,7 +475,14 @@ export default function App() {
               <Loader2 className="spin" size={18} /> Cargando datos del panel…
             </div>
           ) : currentSection.key === 'monitoring' ? (
-            <MonitoringView rows={visibleRows} emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'} />
+            <MonitoringView
+              rows={visibleRows}
+              emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
+              onView={handleViewMonitoringCommunity}
+              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
+              onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
+              onCriterion={handleCriterionAction}
+            />
           ) : (
             <>
               {viewMode === 'cards' && currentSection.supportsCardView ? (

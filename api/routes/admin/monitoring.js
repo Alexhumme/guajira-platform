@@ -51,6 +51,7 @@ router.get('/comunidades', async (req, res, next) => {
         c.portada_dir,
         c.descripcion,
         c.numero_contacto,
+        c.visibilidad,
         m.nombre AS municipio,
         d.nombre AS departamento,
         COALESCE(cm.media_count, 0) AS media_count,
@@ -266,6 +267,18 @@ router.get('/comunidades/:id', async (req, res, next) => {
       'redes'
     );
 
+    // 8.1 Asociaciones a las que pertenece la comunidad
+    const asociaciones = await safeQuery(
+      pool,
+      `SELECT a.id_asociacion, a.nombre, a.acronimo
+      FROM asociacion_comunidad ac
+      JOIN asociacion a ON a.id_asociacion = ac.id_asociacion
+      WHERE ac.id_comunidad = ?
+      ORDER BY a.nombre ASC`,
+      [id],
+      'asociaciones'
+    );
+
     // 9. Miembros (todos, con indicador de líder)
     const miembros = await safeQuery(
       pool,
@@ -336,6 +349,11 @@ router.get('/comunidades/:id', async (req, res, next) => {
         red_social: r.red_social,
         usuario: r.usuario,
         link: r.link,
+      })),
+      asociaciones: asociaciones.map((a) => ({
+        id: a.id_asociacion,
+        nombre: a.nombre,
+        acronimo: a.acronimo,
       })),
       miembros: miembros.map((m) => ({
         id: m.id_miembro,

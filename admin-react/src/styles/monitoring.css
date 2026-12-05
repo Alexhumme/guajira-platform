@@ -105,6 +105,7 @@
   font-size: 0.75rem;
   font-weight: 700;
 }
+.maturity-badge.is-hidden { background: var(--color-muted); color: var(--color-muted-foreground); }
 
 /* ---------- Indicadores de madurez ---------- */
 .indicator-list {
@@ -285,3 +286,141 @@
   font-size: 0.75rem;
   color: var(--color-muted-foreground);
 }
+
+/* ---------- Grilla de tarjetas de monitoreo ---------- */
+.monitoring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: stretch;
+}
+
+.monitoring-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
+}
+.monitoring-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--color-primary); }
+.monitoring-card:focus-visible { outline: none; border-color: var(--color-primary); box-shadow: 0 0 0 3px oklch(0.47 0.17 27 / 0.15); }
+
+.monitoring-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+
+.monitoring-ring-wrap { position: relative; width: 72px; height: 72px; }
+.monitoring-ring { display: block; }
+.monitoring-ring-track { stroke-width: 7; }
+.monitoring-ring-value { stroke-width: 7; transition: stroke-dashoffset 0.4s ease; }
+.monitoring-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  font-family: var(--font-serif);
+}
+.monitoring-ring-center span { font-size: 0.85rem; color: var(--color-muted-foreground); font-weight: 600; }
+
+.monitoring-card-score { display: flex; flex-direction: column; gap: 2px; }
+.monitoring-card-score strong { font-size: 1.4rem; font-weight: 800; color: var(--color-foreground); font-family: var(--font-serif); }
+.monitoring-card-score span { font-size: 0.75rem; color: var(--color-muted-foreground); font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; }
+.monitoring-card-score em { font-style: normal; font-size: 0.72rem; color: var(--color-muted-foreground); }
+
+.monitoring-card-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--color-sand);
+  border: 1px solid var(--color-border);
+  display: grid;
+  place-items: center;
+}
+.monitoring-card-logo img { width: 100%; height: 100%; object-fit: cover; }
+.monitoring-card-logo span {
+  font-weight: 800;
+  color: var(--color-primary);
+  font-size: 1rem;
+}
+
+.monitoring-card-name { margin: 0; font-size: 1rem; font-weight: 700; color: var(--color-foreground); font-family: var(--font-serif); }
+.monitoring-card .muted { margin: 0; font-size: 0.82rem; color: var(--color-muted-foreground); }
+
+/* ---------- Barra de progreso ---------- */
+.monitoring-progress { margin-top: 4px; display: flex; flex-direction: column; gap: 6px; }
+.monitoring-progress-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--color-sand);
+  overflow: hidden;
+}
+.monitoring-progress-bar span { display: block; height: 100%; border-radius: 999px; background: var(--color-primary); transition: width 0.4s ease; }
+.monitoring-progress-meta { margin: 0; font-size: 0.82rem; color: var(--color-muted-foreground); }
+.monitoring-progress-meta strong { color: var(--color-foreground); }
+
+/* ---------- Criterios (botones accionables) ---------- */
+.monitoring-criterion {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+  font-size: 0.85rem;
+  color: var(--color-foreground);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  text-align: left;
+}
+.monitoring-criterion:hover { border-color: var(--color-primary); background: var(--color-sand); }
+.monitoring-criterion.ok { color: var(--color-success); }
+.monitoring-criterion.fail { color: var(--color-foreground); }
+.monitoring-criterion-status { margin-left: auto; font-size: 0.72rem; font-weight: 700; color: var(--color-muted-foreground); text-transform: uppercase; letter-spacing: 0.06em; }
+
+/* ---------- Tarjetas de líder ---------- */
+.leader-card {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-card);
+}
+.leader-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+.leader-meta { min-width: 0; }
+.leader-name { margin: 0; font-size: 0.9rem; font-weight: 700; color: var(--color-foreground); }
+.leader-meta .muted { margin: 0; font-size: 0.78rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- Paginación del listado de miembros ---------- */
+.monitoring-pagination { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 12px; }
+.monitoring-pagination span { font-size: 0.8rem; color: var(--color-muted-foreground); font-weight: 600; }
+
+/* ---------- Toolbar de acciones del detalle ---------- */
+.monitoring-detail-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.monitoring-detail-toolbar .btn-close-detail { margin-left: auto; }
+
+/* ---------- Detalle: layout amplio ---------- */
+.monitoring-detail { display: flex; flex-direction: column; gap: 4px; }
+.monitoring-detail-scroll { display: flex; flex-direction: column; gap: 4px; }
