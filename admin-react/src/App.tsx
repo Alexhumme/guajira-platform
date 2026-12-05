@@ -14,6 +14,8 @@ import { RouteCard } from './components/RouteCard'
 import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
 import { useAuthState, useSectionData } from './lib/hooks'
+import { downloadTextFile, toCsv, type CsvColumn } from './lib/csv'
+import { readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
 import { sections, sectionsByCategory } from './lib/sections'
 import type { SectionDefinition, SectionKey } from './types'
@@ -228,6 +230,81 @@ export default function App() {
     }
   }
 
+  const columns: CsvColumn[] = currentSection.columns.map((column) => ({ key: column.key, label: column.label }))
+
+  /** Exporta las filas filtradas de la sección activa a un CSV descargable. */
+  function handleExport() {
+    const csv = toCsv(columns, filteredRows)
+    downloadTextFile(`${currentSection.key}-export.csv`, csv)
+  }
+
+  /** Arma el payload para crear un registro a partir de una fila importada. */
+  function buildImportPayload(row: Record<string, unknown>): Record<string, unknown> {
+    const payload: Record<string, unknown> = {}
+    for (const field of currentSection.formFields) {
+      if (field.type === 'media' || field.type === 'subcrud') continue
+      const raw = row[field.key]
+      if (raw === null || raw === undefined || raw === '') continue
+
+      if (field.type === 'checkbox') {
+        payload[field.key] = ['true', '1', 'yes', 'si', 'si'].includes(String(raw).trim().toLowerCase())
+      } else if (field.type === 'number') {
+        const numeric = Number(raw)
+        if (Number.isFinite(numeric)) payload[field.key] = numeric
+        else payload[field.key] = raw
+      } else if (field.key.endsWith('_id')) {
+        const numericId = Number(raw)
+        payload[field.key] = Number.isFinite(numericId) ? numericId : raw
+      } else {
+        payload[field.key] = String(raw)
+      }
+    }
+    return payload
+  }
+
+  /** Importa filas desde un archivo Excel (.xlsx/.xls) o CSV a los registros de la sección. */
+  async function handleImportFile(file: File) {
+    setSubmitting(true)
+    setLoginError('')
+    try {
+      const importedRows = await readSpreadsheetRows(file)
+      const failures: string[] = []
+      let created = 0
+
+      for (const row of importedRows) {
+        const payload = buildImportPayload(row)
+        if (!Object.keys(payload).length) {
+          failures.push('Fila sin columnas reconocidas, se omitió')
+          continue
+        }
+        try {
+          await createRecord<Record<string, unknown>>(currentSection.endpoint, payload)
+          created += 1
+        } catch (error) {
+          const detail = error instanceof Error ? error.message : 'error desconocido'
+          failures.push(`${String(row.id_post ?? row.nombre ?? row.id ?? 'fila')} (${detail})`)
+        }
+      }
+
+      const updatedRows = await readJson<Record<string, unknown>[]>(currentSection.endpoint)
+      setRowsBySection((current) => ({
+        ...current,
+        [currentSection.key]: Array.isArray(updatedRows) ? updatedRows : [],
+      }))
+
+      setLoginError(
+        failures.length
+          ? `Se importaron ${created} registros. No se pudieron guardar: ${failures.join(' | ')}`
+          : `Se importaron ${created} registros correctamente.`
+      )
+    } catch (error) {
+      console.error('Error importando archivo:', error)
+      setLoginError(error instanceof Error ? error.message : 'No se pudo leer el archivo importado')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   /** Renderiza la tarjeta correspondiente a la sección activa (vista de tarjetas). */
   function renderCard(row: Record<string, unknown>, index: number) {
     const key = String(row[currentSection.entityIdKey] ?? index)
@@ -300,6 +377,8 @@ export default function App() {
             showViewToggle={Boolean(currentSection.supportsCardView)}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
+            onExport={handleExport}
+            onImportFile={handleImportFile}
           />
 
           {loginError ? <p className="auth-error">{loginError}</p> : null}
