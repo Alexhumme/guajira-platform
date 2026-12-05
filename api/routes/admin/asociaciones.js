@@ -6,7 +6,7 @@ const pool = require('../../config/db');
 const { requireAdmin } = require('../../middleware/auth');
 
 const router = express.Router();
-const uploadsDir = path.join(__dirname, '..', '..', 'public', 'uploads', 'asociaciones');
+const uploadsDir = require('../../utils/uploads').uploadsDir('asociaciones');
 
 function ensureUploadsDir() {
   fs.mkdirSync(uploadsDir, { recursive: true });

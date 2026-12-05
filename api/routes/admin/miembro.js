@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('crypto');
 
-const uploadsDir = path.join(__dirname, '..', '..', 'public', 'uploads', 'miembros');
+const uploadsDir = require('../../utils/uploads').uploadsDir('miembros');
 
 function ensureUploadsDir() {
   fs.mkdirSync(uploadsDir, { recursive: true });

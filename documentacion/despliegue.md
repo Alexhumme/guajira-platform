@@ -57,7 +57,8 @@ Completa las siguientes tablas con los valores reales de tu entorno de producci�
 | `ADMIN_BOOTSTRAP_USER` | `admin` |
 | `ADMIN_BOOTSTRAP_PASSWORD` |  |
 | `CORS_ORIGINS` | `https://comured.appsennovaguajira.com` |
-| `MAX_FILE_SIZE` | `10MB` |
+| `MAX_FILE_SIZE` | `25MB` |
+| `UPLOAD_PATH` | `/home/<usuario>/domains/<dominio-api>/hbuilds/uploads` (ruta absoluta persistente; sin ella se usa `api/public/uploads`, que se recrea en cada despliegue) |
 
 ### `web/.env`
 
@@ -100,11 +101,12 @@ SESSION_SECRET=<cadena_aleatoria_larga>
 ADMIN_BOOTSTRAP_USER=admin
 ADMIN_BOOTSTRAP_PASSWORD=<clave_fuerte>
 CORS_ORIGINS=https://comured.appsennovaguajira.com
-MAX_FILE_SIZE=10MB
+MAX_FILE_SIZE=25MB
+UPLOAD_PATH=/home/<usuario>/domains/<dominio-api>/hbuilds/uploads
 ```
 
 4. Deploy. Verificar `https://<dominio-api>/` → debe responder la vista estática, `/admin` → panel, `/web-client/municipios` → JSON.
-5. Importante: **no borrar `api/public/uploads/`** en redespliegues; es donde quedan los archivos subidos.
+5. Importante: **los archivos subidos no viven en `api/public/uploads/`** en Hostinger: esa carpeta se recrea en cada despliegue. Configurar `UPLOAD_PATH` con una ruta absoluta persistente (p. ej. `hbuilds/uploads`); al arrancar la app copia ahí los archivos versionados en git (`api/public/uploads`) que falten.
 
 ## 3. Frontend web (sitio estático)
 

@@ -100,14 +100,17 @@ export default function App() {
   }, [query, activeSection])
 
   function openCreateModal() {
+    setLoginError('')
     setModalState({ open: true, mode: 'create', section: currentSection })
   }
 
   function openEditModal(row: Record<string, unknown>) {
+    setLoginError('')
     setModalState({ open: true, mode: 'edit', section: currentSection, initialValues: row })
   }
 
-  async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>) {
+  async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>): Promise<string[]> {
+    const failures: string[] = []
     for (const [fieldKey, changes] of Object.entries(nestedChanges)) {
       const field = section.formFields.find((item) => item.key === fieldKey)
       if (!field || !field.nestedEndpoint || !field.nestedCollectionKey) continue
@@ -118,6 +121,7 @@ export default function App() {
           await deleteRecord(`${basePath}/${mediaId}`)
         } catch (error) {
           console.error('Error eliminando elemento anidado:', fieldKey, mediaId, error)
+          failures.push(`${field.label}: no se pudo eliminar un recurso existente`)
         }
       }
 
@@ -127,15 +131,19 @@ export default function App() {
           await createRecord(basePath, item)
         } catch (error) {
           console.error('Error guardando elemento anidado:', fieldKey, item, error)
+          const detail = error instanceof Error ? error.message : 'error desconocido'
+          failures.push(`${field.label}: ${detail}`)
         }
       }
     }
+    return failures
   }
 
   async function handleSubmit(payload: Record<string, unknown>, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }> = {}) {
     if (!modalState.section) return
 
     setSubmitting(true)
+    setLoginError('')
     try {
       const section = modalState.section
       const editId = modalState.mode === 'edit'
@@ -149,8 +157,9 @@ export default function App() {
       const saved = await request
       const recordId = String(saved[section.entityIdKey] ?? payload[section.entityIdKey] ?? editId)
 
+      let nestedFailures: string[] = []
       if (recordId && Object.keys(nestedChanges).length) {
-        await commitNestedChanges(section, recordId, nestedChanges)
+        nestedFailures = await commitNestedChanges(section, recordId, nestedChanges)
       }
 
       const updatedRows = await readJson<Record<string, unknown>[]>(section.endpoint)
@@ -160,6 +169,10 @@ export default function App() {
       }))
 
       setModalState({ open: false, mode: 'create' })
+
+      if (nestedFailures.length) {
+        setLoginError(`Registro guardado, pero hubo problemas al subir recursos: ${nestedFailures.join(' | ')}`)
+      }
     } catch (error) {
       console.error(error)
       setLoginError(error instanceof Error ? error.message : 'No se pudo guardar el registro')

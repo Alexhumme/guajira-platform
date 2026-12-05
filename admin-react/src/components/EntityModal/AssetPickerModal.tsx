@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, X, Image, Film, Folder, ImageIcon as LucideImage } from 'lucide-react'
-import { resolveAssetPath } from '../../lib/api'
+import { resolveApiPath, resolveAssetPath } from '../../lib/api'
 
 type AssetPickerItem = {
   id: string
@@ -16,6 +16,8 @@ type AssetPickerModalProps = {
   onClose: () => void
   onSelect: (asset: AssetPickerItem) => void
   existingValue?: string
+  /** Endpoint que lista los recursos existentes, p. ej. /api/comunidades/uploads */
+  source?: string
 }
 
 const IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp', '.ico']
@@ -33,35 +35,59 @@ export function AssetPickerModal({
   onClose,
   onSelect,
   existingValue,
+  source,
 }: AssetPickerModalProps) {
   const [search, setSearch] = useState('')
   const [assets, setAssets] = useState<AssetPickerItem[]>([])
   const [selectedCategory, setSelectedCategory] = useState<string>('todos')
-  const [categories, setCategories] = useState<string[]>([])
+  const [categories, setCategories] = useState<string[]>(['todos'])
+  const [loading, setLoading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (!isOpen) return
     inputRef.current?.focus()
-    fetchExistingAssets()
-  }, [isOpen])
+    void fetchExistingAssets()
+  }, [isOpen, source])
 
   async function fetchExistingAssets() {
-    try {
-      // Obtener todas las carpetas de recursos (uploads)
-      const [media] = await fetch(resolveApiPath('/api/monitoring/comunidades/1'), {
-        credentials: 'include',
-      }).then((r) => r.json())
-
-      // Como no hay un endpoint directo para listar archivos, construimos una lista
-      // simulada a partir de los assets conocidos del sistema
-      const knownAssets: AssetPickerItem[] = [
-        // Estas se poblarían desde el servidor en una implementación completa
-      ]
-      setAssets(knownAssets)
+    if (!source) {
+      setAssets([])
       setCategories(['todos'])
+      return
+    }
+    setLoading(true)
+    try {
+      const response = await fetch(resolveApiPath(source), { credentials: 'include' })
+      if (!response.ok) throw new Error(`No se pudo cargar ${source}`)
+      const data = await response.json()
+
+      const paths: string[] = Array.isArray(data)
+        ? data
+          .map((item) => {
+            if (typeof item === 'string') return item
+            if (item && typeof item.media_dir === 'string') return item.media_dir
+            return ''
+          })
+          .filter(Boolean)
+        : []
+
+      const items: AssetPickerItem[] = paths.map((assetPath) => {
+        const parts = assetPath.split('/').filter(Boolean)
+        const name = parts[parts.length - 1] ?? assetPath
+        const folder = parts.length > 1 ? parts[parts.length - 2] : ''
+        return { id: assetPath, name, path: assetPath, type: getAssetType(name), category: folder, folder }
+      })
+
+      setAssets(items)
+      setCategories(['todos', ...Array.from(new Set(items.map((item) => item.folder).filter(Boolean)))])
+      setSelectedCategory('todos')
     } catch (e) {
       console.error('No se pudieron cargar los recursos existentes:', e)
+      setAssets([])
+      setCategories(['todos'])
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -108,7 +134,7 @@ export function AssetPickerModal({
           <div className="asset-picker-main">
             <div className="asset-grid">
               {filteredAssets.length === 0 ? (
-                <div className="nested-list-empty">No se encontraron recursos.</div>
+                <div className="nested-list-empty">{loading ? 'Cargando recursos…' : 'No se encontraron recursos.'}</div>
               ) : (
                 filteredAssets.map((asset) => (
                   <div

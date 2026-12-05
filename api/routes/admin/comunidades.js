@@ -7,7 +7,7 @@ const { requireAdmin } = require('../../middleware/auth');
 
 const router = express.Router();
 
-const uploadsDir = path.join(__dirname, '..', '..', 'public', 'uploads', 'comunidades');
+const uploadsDir = require('../../utils/uploads').uploadsDir('comunidades');
 
 router.get('/uploads', async (req, res, next) => {
   try {

@@ -8,6 +8,17 @@ import { MediaField } from './MediaField'
 import { SubcrudField } from './SubcrudField'
 import { AssetPickerModal } from './AssetPickerModal'
 
+// Extrae el mensaje de error que devolvió el backend al subir un archivo.
+async function uploadErrorMessage(response: Response): Promise<string> {
+  try {
+    const body = await response.json()
+    if (body && typeof body.message === 'string' && body.message) return body.message
+  } catch {
+    // cuerpo no JSON: usar el mensaje genérico
+  }
+  return 'No se pudo subir el archivo'
+}
+
 export function EntityModal({ isOpen, title, fields, initialValues, onClose, onSubmit, isSubmitting = false }: EntityModalProps) {
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [optionsByField, setOptionsByField] = useState<Record<string, SelectOption[]>>({})
@@ -272,7 +283,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fileData: directData.fileData, fileName: directData.fileName }),
       })
-      if (!response.ok) throw new Error('No se pudo subir el archivo')
+      if (!response.ok) throw new Error(await uploadErrorMessage(response))
       const data = await response.json()
       return String(data.path ?? data.avatar_dir ?? data.media_dir ?? '')
     }
@@ -284,7 +295,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ fileData, fileName: file.name }),
       })
-      if (!response.ok) throw new Error('No se pudo subir el archivo')
+      if (!response.ok) throw new Error(await uploadErrorMessage(response))
       const data = await response.json()
       return String(data.path ?? data.avatar_dir ?? data.media_dir ?? '')
     }
@@ -438,6 +449,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
         onClose={() => setAssetPickerOpen(false)}
         onSelect={handleAssetSelect}
         existingValue={assetPickerValue}
+        source={assetPickerField?.existingSource ? interpolatePath(assetPickerField.existingSource, initialValues) : undefined}
       />
     </div>
   )

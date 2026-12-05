@@ -5,6 +5,7 @@ const helmet = require('helmet');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const { uploadsRoot, syncSeedUploads, maxFileSize, jsonBodyLimit } = require('./utils/uploads');
 const db = require('./config/db');
 const session = require('express-session');
 const MySQLStore = require('connect-mysql2')(session);
@@ -52,7 +53,25 @@ app.use(cors({
 }));
 
 // Body parser middleware
-app.use(express.json({ limit: '10mb' }));
+// Los archivos suben en base64 dentro de JSON: el límite debe cubrir
+// MAX_FILE_SIZE inflado ~4/3 (25MB -> ~35MB de payload).
+app.use(express.json({ limit: jsonBodyLimit }));
+
+// Valida el tamaño real de los archivos que viajan en base64 (fileData),
+// sin importar el endpoint de subida.
+app.use((req, res, next) => {
+    const fileData = req.body && req.body.fileData;
+    if (typeof fileData === 'string') {
+        const comma = fileData.indexOf(',');
+        const base64 = comma >= 0 ? fileData.slice(comma + 1) : fileData;
+        const bytes = Math.floor((base64.length * 3) / 4);
+        if (bytes > maxFileSize) {
+            const limitMb = Math.round(maxFileSize / (1024 * 1024));
+            return res.status(413).json({ message: `El archivo supera el límite de ${limitMb}MB` });
+        }
+    }
+    next();
+});
 app.use(express.urlencoded({ extended: true }));
 
 // Logging middleware
@@ -128,7 +147,7 @@ app.use(express.static(path.join(__dirname, 'public', 'static')));
 
 app.use('/admin', express.static(path.join(__dirname, 'public', 'admin', 'dist')));
 
-app.use('/uploads', express.static(path.join(__dirname, 'public', 'uploads')));
+app.use('/uploads', express.static(uploadsRoot));
 
 // Routes
 app.get('/', (req, res) => {
@@ -165,6 +184,9 @@ app.use('/api/categorias-turisticas', require('./routes/admin/categoriaTuristica
 
 // Error handling middleware
 app.use((err, req, res, next) => {
+    if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
+        return res.status(413).json({ message: 'El archivo supera el límite de tamaño permitido' });
+    }
     console.error(err.stack);
     res.status(500).json({
         message: 'Something went wrong!',
@@ -176,6 +198,10 @@ app.use((err, req, res, next) => {
 app.use((req, res) => {
     res.status(404).json({ message: 'Route not found' });
 });
+
+// Copia los archivos seed (versionados en git) al directorio persistente de
+// uploads antes de empezar a servir.
+syncSeedUploads();
 
 app.listen(PORT, () => {
     console.log(`🚀 Server running on port ${PORT}`);
