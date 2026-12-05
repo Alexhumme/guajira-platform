@@ -28,6 +28,25 @@ export const CATEGORY_LABELS: Record<SectionCategory, { label: string; icon: Luc
 export const sections: SectionDefinition[] = [
   // ---------- GESTIÓN ----------
   {
+    key: 'monitoring',
+    label: 'Monitoreo',
+    endpoint: '/api/monitoring/comunidades',
+    description: 'Madurez de marca y perfil comunitario.',
+    icon: LayoutGrid,
+    category: 'gestion',
+    entityIdKey: 'id_comunidad',
+    supportsCardView: false,
+    columns: [
+      { key: 'nombre', label: 'Comunidad' },
+      { key: 'municipio', label: 'Municipio' },
+      { key: 'departamento', label: 'Departamento' },
+      { key: 'maturity_score', label: 'Madurez' },
+    ],
+    formFields: [],
+    canMutate: false,
+    emptyMessage: 'No hay comunidades para monitorear.',
+  },
+  {
     key: 'comunidades',
     label: 'Comunidades',
     endpoint: '/api/comunidades',
@@ -72,7 +91,7 @@ export const sections: SectionDefinition[] = [
       { key: 'telefono', label: 'Teléfono' },
       { key: 'comunidades_count', label: 'Comunidades' },
       { key: 'representantes_count', label: 'Representantes' },
-      { key: 'visibilidad', label: 'Visible', render: (row) => (row.visibilidad ? 'Sí' : 'No') },
+      { key: 'visibilidad', label: 'Visible', render: (row) => createElement(ToggleCell, { value: row.visibilidad }) },
     ],
     formFields: [
       { key: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -155,7 +174,7 @@ export const sections: SectionDefinition[] = [
       { key: 'tipo_producto', label: 'Tipo' },
       { key: 'miembro', label: 'Miembro' },
       { key: 'precio', label: 'Precio', render: (row) => formatCurrency(row.precio) },
-      { key: 'visibilidad', label: 'Visible', render: (row) => (row.visibilidad ? 'Sí' : 'No') },
+      { key: 'visibilidad', label: 'Visible', render: (row) => createElement(ToggleCell, { value: row.visibilidad }) },
     ],
     formFields: [
       { key: 'nombre', label: 'Nombre', type: 'text', required: true },
@@ -173,7 +192,7 @@ export const sections: SectionDefinition[] = [
     endpoint: '/api/rutas',
     description: 'Rutas de turismo comunitario.',
     icon: Compass,
-    category: 'gestion',
+    category: 'contenido',
     entityIdKey: 'id_ruta',
     supportsCardView: true,
     columns: [
@@ -286,25 +305,6 @@ export const sections: SectionDefinition[] = [
   },
 
   // ---------- SISTEMA ----------
-  {
-    key: 'monitoring',
-    label: 'Monitoreo',
-    endpoint: '/api/monitoring/comunidades',
-    description: 'Madurez de marca y perfil comunitario.',
-    icon: LayoutGrid,
-    category: 'sistema',
-    entityIdKey: 'id_comunidad',
-    supportsCardView: false,
-    columns: [
-      { key: 'nombre', label: 'Comunidad' },
-      { key: 'municipio', label: 'Municipio' },
-      { key: 'departamento', label: 'Departamento' },
-      { key: 'maturity_score', label: 'Madurez' },
-    ],
-    formFields: [],
-    canMutate: false,
-    emptyMessage: 'No hay comunidades para monitorear.',
-  },
   {
     key: 'roles',
     label: 'Roles',
