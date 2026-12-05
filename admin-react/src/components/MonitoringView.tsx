@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, MapPin, Globe, Pencil, Trash2 } from 'lucide-react'
+import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, MapPin, Globe, Pencil, Trash2, ChevronLeft } from 'lucide-react'
 import { ActionButton } from './ActionButton'
 import { readJson, resolveApiPath } from '../lib/api'
 
@@ -200,10 +200,10 @@ export function MonitoringView({
         ) : detail ? (
           <aside className="monitoring-detail">
             <div className="monitoring-detail-toolbar">
+              <ActionButton label='Volver' icon={ChevronLeft} onClick={closeDetail}/>
               {onView ? <ActionButton label="Ver en la plataforma" icon={Globe} onClick={() => onView({ ...detail.profile })} /> : null}
               {onEdit ? <ActionButton label="Editar" icon={Pencil} onClick={() => onEdit({ ...detail.profile })} /> : null}
               {onDelete ? <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={() => onDelete({ ...detail.profile })} /> : null}
-              <button type="button" className="btn-close-detail" onClick={closeDetail} aria-label="Cerrar detalle">×</button>
             </div>
 
             {detail.profile.portada_dir ? (

@@ -419,7 +419,7 @@
 .monitoring-pagination span { font-size: 0.8rem; color: var(--color-muted-foreground); font-weight: 600; }
 
 /* ---------- Toolbar de acciones del detalle ---------- */
-.monitoring-detail-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.monitoring-detail-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; position: relative;}
 .monitoring-detail-toolbar .btn-close-detail { margin-left: auto; }
 
 /* ---------- Detalle: layout amplio ---------- */
