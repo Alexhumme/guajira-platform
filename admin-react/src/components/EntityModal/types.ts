@@ -16,6 +16,8 @@ export type EntityModalProps = {
   isOpen: boolean
   title: string
   fields: FormField[]
+  /** Cuando se define, reemplaza temporalmente la lista de campos del formulario (mini formulario). */
+  fieldsOverride?: FormField[]
   initialValues: Record<string, unknown>
   onClose: () => void
   onSubmit: (payload: Record<string, unknown>, nestedChanges: NestedChanges) => void

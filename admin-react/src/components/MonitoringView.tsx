@@ -42,7 +42,8 @@ type MonitoringViewProps = {
   onView?: (row: Record<string, unknown>) => void
   onEdit?: (row: Record<string, unknown>) => void
   onDelete?: (row: Record<string, unknown>) => void
-  onCriterion?: (key: string) => void
+  /** Recibe el criterio que falla; con contexto de la comunidad seleccionada. */
+  onCriterion?: (key: string, context?: { comunidadId?: string; comunidadNombre?: string; row?: Record<string, unknown> }) => void
 }
 
 const MAX_MATURITY = 10
@@ -288,7 +289,15 @@ export function MonitoringView({
                     <button
                       type="button"
                       className={`monitoring-criterion ${item.ok ? 'ok' : 'fail'}`}
-                      onClick={() => { if (!item.ok) onCriterion?.(item.key) }}
+                      onClick={() => {
+                        if (item.ok || !onCriterion) return
+                        const selectedRow = selectedId === null ? undefined : rows.find((candidate) => String(candidate.id_comunidad ?? '') === String(selectedId))
+                        onCriterion(item.key, {
+                          comunidadId: selectedProfile?.id_comunidad !== undefined && selectedProfile?.id_comunidad !== null ? String(selectedProfile.id_comunidad) : selectedId !== null ? String(selectedId) : undefined,
+                          comunidadNombre: String(selectedProfile?.nombre ?? ''),
+                          row: selectedRow,
+                        })
+                      }}
                     >
                       {item.ok ? <Check size={14} /> : <X size={14} />}
                       <span>{item.label}</span>

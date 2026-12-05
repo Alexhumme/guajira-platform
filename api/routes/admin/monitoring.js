@@ -118,6 +118,7 @@ router.get('/comunidades/:id', async (req, res, next) => {
       `SELECT
         c.id_comunidad,
         c.nombre,
+        c.id_municipio,
         c.logo_dir,
         c.portada_dir,
         c.descripcion,

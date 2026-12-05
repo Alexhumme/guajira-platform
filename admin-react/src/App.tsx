@@ -18,13 +18,15 @@ import { downloadTextFile, toCsv } from './lib/csv'
 import { downloadImportTemplate, readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
 import { sections, sectionsByCategory } from './lib/sections'
-import type { SectionDefinition, SectionKey } from './types'
+import type { FormField, SectionDefinition, SectionKey } from './types'
 
 type ModalState = {
   open: boolean
   mode: 'create' | 'edit'
   section?: SectionDefinition
   initialValues?: Record<string, unknown>
+  /** Lista de campos para formularios minimos (criterios de monitoreo, etc.). */
+  fields?: FormField[]
 }
 
 export default function App() {
@@ -110,14 +112,26 @@ export default function App() {
     openCreateModalFor(currentSection)
   }
 
-  function openCreateModalFor(section: SectionDefinition) {
+  function openCreateModalFor(section: SectionDefinition, overrides?: { fields?: FormField[]; initialValues?: Record<string, unknown> }) {
     setLoginError('')
-    setModalState({ open: true, mode: 'create', section })
+    setModalState({
+      open: true,
+      mode: 'create',
+      section,
+      initialValues: overrides?.initialValues ?? {},
+      fields: overrides?.fields,
+    })
   }
 
-  function openEditModal(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
+  function openEditModal(row: Record<string, unknown>, section: SectionDefinition = currentSection, overrides?: { fields?: FormField[]; initialValues?: Record<string, unknown> }) {
     setLoginError('')
-    setModalState({ open: true, mode: 'edit', section, initialValues: row })
+    setModalState({
+      open: true,
+      mode: 'edit',
+      section,
+      initialValues: overrides?.initialValues ?? row,
+      fields: overrides?.fields,
+    })
   }
 
   async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>): Promise<string[]> {
@@ -178,6 +192,15 @@ export default function App() {
         ...current,
         [section.key]: Array.isArray(updatedRows) ? updatedRows : [],
       }))
+
+      // Si se edita una comunidad (mini formularios de criterios), refrescar monitoreo
+      if (section.key === 'comunidades') {
+        const monitoringRows = await readJson<Record<string, unknown>[]>('/api/monitoring/comunidades').catch(() => [] as Record<string, unknown>[])
+        setRowsBySection((current) => ({
+          ...current,
+          monitoring: Array.isArray(monitoringRows) ? monitoringRows : [],
+        }))
+      }
 
       setModalState({ open: false, mode: 'create' })
 
@@ -357,23 +380,76 @@ export default function App() {
     await downloadImportTemplate(currentSection)
   }
 
-  /** Abre el formulario de creación del dato que se quiere aportar según el criterio de monitoreo. */
-  function handleCriterionAction(key: string) {
-    const sectionKeysByCriterion: Record<string, SectionKey> = {
-      logo: 'comunidades',
-      descripcion: 'comunidades',
-      fotos: 'comunidades',
-      lider_definido: 'miembros',
-      mas_de_10_miembros: 'miembros',
-      contacto: 'comunidades',
-      redes_sociales: 'comunidades',
-      hasta_3_posts: 'posts',
-      hasta_3_productos: 'productos',
-      hasta_1_ruta: 'rutas',
+  /** Contexto de la comunidad objetivo cuando se ejecuta un criterio de monitoreo. */
+  function handleCriterionAction(key: string, context?: { comunidadId?: string; comunidadNombre?: string; row?: Record<string, unknown> }) {
+    const comunidadId = context?.comunidadId
+    const comunidadRow = context?.row ?? (rowsBySection.monitoring ?? []).find((row) => String(row.id_comunidad ?? '') === String(comunidadId)) ?? {}
+    const comunidad = sections.find((item) => item.key === 'comunidades') ?? currentSection
+    const miembrosSection = sections.find((item) => item.key === 'miembros') ?? comunidad
+    const postsSection = sections.find((item) => item.key === 'posts') ?? comunidad
+    const productosSection = sections.find((item) => item.key === 'productos') ?? comunidad
+    const rutasSection = sections.find((item) => item.key === 'rutas') ?? comunidad
+
+    const initialComunidad: Record<string, unknown> = {
+      id_comunidad: comunidadRow.id_comunidad,
+      nombre: comunidadRow.nombre,
+      logo_dir: comunidadRow.logo_dir,
+      portada_dir: comunidadRow.portada_dir,
+      descripcion: comunidadRow.descripcion,
+      direccion: comunidadRow.direccion,
+      numero_contacto: comunidadRow.numero_contacto,
+      visibilidad: comunidadRow.visibilidad,
     }
-    const sectionKey = sectionKeysByCriterion[key] ?? 'comunidades'
-    const section = sections.find((item) => item.key === sectionKey) ?? currentSection
-    openCreateModalFor(section)
+
+    /** Abre un mini formulario de edicion de la comunidad con un unico campo. */
+    function openCommunityField(field: FormField, fieldValueKey: string, fieldValue: unknown) {
+      openEditModal({ ...initialComunidad, [fieldValueKey]: fieldValue }, comunidad, { fields: [field] })
+    }
+
+    // Criterios que validan datos de la propia comunidad -> mini formulario de edicion (un solo campo).
+    if (key === 'logo') {
+      openCommunityField({ key: 'logo_dir', label: 'Logo de comunidad', type: 'text', placeholder: '/uploads/comunidades/logo.png' }, 'logo_dir', comunidadRow.logo_dir)
+      return
+    }
+    if (key === 'descripcion') {
+      openCommunityField({ key: 'descripcion', label: 'Descripción', type: 'textarea' }, 'descripcion', comunidadRow.descripcion)
+      return
+    }
+    if (key === 'contacto') {
+      openCommunityField({ key: 'numero_contacto', label: 'Número de contacto', type: 'text' }, 'numero_contacto', comunidadRow.numero_contacto)
+      return
+    }
+    if (key === 'fotos') {
+      const mediaField = comunidad.formFields.find((field) => field.key === 'media')
+      if (mediaField) openCommunityField(mediaField, 'media', undefined)
+      return
+    }
+    if (key === 'redes_sociales') {
+      const redesField = comunidad.formFields.find((field) => field.key === 'redes')
+      if (redesField) openCommunityField(redesField, 'redes', undefined)
+      return
+    }
+
+    // Criterios que requieren crear/asignar otra entidad -> formulario de creacion con comunidad fijada.
+    const withComunidadMemberFilter = (fields: FormField[]): FormField[] =>
+      fields.map((field) => (field.key === 'id_miembro' && field.type === 'select' && field.optionSource ? { ...field, optionSource: `/api/miembros?comunidad=${comunidadId}` } : field))
+
+    if (key === 'lider_definido' || key === 'mas_de_10_miembros') {
+      openCreateModalFor(miembrosSection, { initialValues: { id_comunidad: comunidadRow.id_comunidad } })
+      return
+    }
+    if (key === 'hasta_3_posts') {
+      openCreateModalFor(postsSection, { fields: withComunidadMemberFilter(postsSection.formFields), initialValues: { id_miembro: '', descripcion: '' } })
+      return
+    }
+    if (key === 'hasta_3_productos') {
+      openCreateModalFor(productosSection, { fields: withComunidadMemberFilter(productosSection.formFields), initialValues: { id_miembro: '', nombre: '', precio: '' } })
+      return
+    }
+    if (key === 'hasta_1_ruta') {
+      openCreateModalFor(rutasSection, { initialValues: { id_comunidad: comunidadRow.id_comunidad, nombre: '' } })
+      return
+    }
   }
 
   /** Abre la comunidad en la plataforma pública. */
@@ -512,7 +588,8 @@ export default function App() {
         <EntityModal
           isOpen={modalState.open}
           title={modalState.mode === 'edit' ? 'Editar registro' : 'Crear registro'}
-          fields={currentSection.formFields}
+          fields={modalState.fields ?? modalState.section?.formFields ?? currentSection.formFields}
+          fieldsOverride={modalState.fields}
           initialValues={modalState.initialValues ?? {}}
           onClose={() => setModalState({ open: false, mode: 'create' })}
           onSubmit={handleSubmit}

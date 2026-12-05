@@ -50,10 +50,13 @@ router.post('/upload', async (req, res, next) => {
 
 router.get('/', async (req, res, next) => {
   try {
+    const comunidadId = req.query.comunidad ? Number(req.query.comunidad) : null;
     const [rows] = await pool.query(
       'SELECT m.id_miembro, m.id_comunidad, c.nombre AS comunidad, m.rol_id, r.nombre AS rol, m.cedula, m.nombres, m.avatar_dir, m.fecha_nacimiento, m.status, m.genero, m.numero_contacto, m.fecha_registro, m.created_at, m.updated_at ' +
       'FROM miembro m JOIN comunidad c ON c.id_comunidad = m.id_comunidad JOIN rol r ON r.id_rol = m.rol_id ' +
-      'ORDER BY m.id_miembro DESC'
+      (comunidadId ? 'WHERE m.id_comunidad = ?' : '') +
+      ' ORDER BY m.id_miembro DESC',
+      comunidadId ? [comunidadId] : []
     );
     res.json(rows);
   } catch (err) {

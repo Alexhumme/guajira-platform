@@ -19,7 +19,8 @@ async function uploadErrorMessage(response: Response): Promise<string> {
   return 'No se pudo subir el archivo'
 }
 
-export function EntityModal({ isOpen, title, fields, initialValues, onClose, onSubmit, isSubmitting = false }: EntityModalProps) {
+export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValues, onClose, onSubmit, isSubmitting = false }: EntityModalProps) {
+  const visibleFields = fieldsOverride ?? fields
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [optionsByField, setOptionsByField] = useState<Record<string, SelectOption[]>>({})
   const [nestedOptionsByField, setNestedOptionsByField] = useState<Record<string, Record<string, SelectOption[]>>>({})
@@ -39,7 +40,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
   useEffect(() => {
     if (!isOpen) return
 
-    const nextValues = fields.reduce<Record<string, unknown>>((accumulator, field) => {
+    const nextValues = visibleFields.reduce<Record<string, unknown>>((accumulator, field) => {
       const fallback = field.defaultValue ?? ''
       accumulator[field.key] = normalizeFieldValue(field, initialValues[field.key] ?? fallback)
       return accumulator
@@ -55,21 +56,21 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
     setSelectedExistingByField({})
     setDirectMediaDataByField({})
     setNestedDraftByField({})
-    setMediaModeByField(fields.reduce<Record<string, 'file' | 'url' | 'existing'>>((accumulator, field) => {
+    setMediaModeByField(visibleFields.reduce<Record<string, 'file' | 'url' | 'existing'>>((accumulator, field) => {
       if (field.type === 'media') accumulator[field.key] = 'file'
       return accumulator
     }, {}))
-  }, [fields, initialValues, isOpen])
+  }, [visibleFields, initialValues, isOpen])
 
   useEffect(() => {
     if (!isOpen) return
 
     async function loadOptionsAndNestedItems() {
-      const selectFields = fields.filter((field) => field.type === 'select' && field.optionSource)
-      const nestedSelectFields = fields.flatMap((field) => (field.type === 'subcrud' ? (field.nestedFields ?? [])
+      const selectFields = visibleFields.filter((field) => field.type === 'select' && field.optionSource)
+      const nestedSelectFields = visibleFields.flatMap((field) => (field.type === 'subcrud' ? (field.nestedFields ?? [])
         .filter((nestedField) => nestedField.type === 'select' && nestedField.optionSource)
         .map((nestedField) => ({ parentKey: field.key, field: nestedField })) : []))
-      const nestedFields = fields.filter((field) => (field.type === 'media' || field.type === 'subcrud') && field.nestedEndpoint && field.nestedCollectionKey)
+      const nestedFields = visibleFields.filter((field) => (field.type === 'media' || field.type === 'subcrud') && field.nestedEndpoint && field.nestedCollectionKey)
 
       const selectPromises = selectFields.map(async (field) => {
         try {
@@ -160,7 +161,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
     }
 
     void loadOptionsAndNestedItems()
-  }, [fields, initialValues, isOpen])
+  }, [visibleFields, initialValues, isOpen])
 
   const isDisabled = useMemo(() => isSubmitting, [isSubmitting])
 
@@ -304,7 +305,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
 
   async function buildPayload() {
     const payload = { ...values }
-    for (const field of fields) {
+    for (const field of visibleFields) {
       if (field.type !== 'media' || field.nestedEndpoint) continue
       const mode = mediaModeByField[field.key] ?? 'file'
       if (mode === 'file' && field.uploadEndpoint) {
@@ -325,7 +326,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
   }
 
   function buildNestedChanges() {
-    return fields.reduce<NestedChanges>((accumulator, field) => {
+    return visibleFields.reduce<NestedChanges>((accumulator, field) => {
       if (field.type !== 'media' && field.type !== 'subcrud') return accumulator
       accumulator[field.key] = {
         items: nestedItemsByField[field.key] ?? [],
@@ -364,7 +365,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
         <form onSubmit={handleSubmit} className="modal-form">
           {/* Campos de ancho corto en filas múltiples (grid) */}
           <div className="form-grid">
-            {fields
+            {visibleFields
               .filter((f) => f.type !== 'textarea' && f.type !== 'media' && f.type !== 'subcrud')
               .map((field) => {
                 const value = values[field.key]
@@ -383,7 +384,7 @@ export function EntityModal({ isOpen, title, fields, initialValues, onClose, onS
           </div>
 
           {/* Campos de ancho completo: textarea, media y subcrud */}
-          {fields
+          {visibleFields
             .filter((f) => f.type === 'textarea' || f.type === 'media' || f.type === 'subcrud')
             .map((field) => {
               const value = values[field.key]

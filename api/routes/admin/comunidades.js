@@ -190,26 +190,38 @@ router.post('/', async (req, res, next) => {
 
 router.put('/:id', async (req, res, next) => {
   try {
-    const {
-      nombre,
-      id_municipio,
-      logo_dir = null,
-      portada_dir = null,
-      descripcion = null,
-      direccion = null,
-      coordenadas = null,
-      numero_contacto = null,
-      visibilidad = true,
-      fecha_fundacion = null,
-    } = req.body || {};
-    if (!nombre || !id_municipio) return res.status(400).json({ message: 'nombre e id_municipio requeridos' });
+    const body = req.body || {};
+    // Actualizacion parcial: solo se toman los campos enviados en el payload
+    // (permite formularios minimos de edicion, p. ej. solo el campo `descripcion`).
+    const updates = {};
+    if (body.nombre !== undefined) updates.nombre = body.nombre;
+    if (body.id_municipio !== undefined) updates.id_municipio = body.id_municipio;
+    if (body.logo_dir !== undefined) updates.logo_dir = body.logo_dir;
+    if (body.portada_dir !== undefined) updates.portada_dir = body.portada_dir;
+    if (body.descripcion !== undefined) updates.descripcion = body.descripcion;
+    if (body.direccion !== undefined) updates.direccion = body.direccion;
+    if (body.coordenadas !== undefined) updates.coordenadas = body.coordenadas;
+    if (body.numero_contacto !== undefined) updates.numero_contacto = body.numero_contacto;
+    if (body.visibilidad !== undefined) updates.visibilidad = body.visibilidad ? 1 : 0;
+    if (body.fecha_fundacion !== undefined) updates.fecha_fundacion = body.fecha_fundacion || null;
 
-    const [result] = await pool.query(
-      'UPDATE comunidad SET nombre = ?, id_municipio = ?, logo_dir = ?, portada_dir = ?, descripcion = ?, direccion = ?, coordenadas = ?, numero_contacto = ?, visibilidad = ?, fecha_fundacion = ?, updated_at = NOW() WHERE id_comunidad = ?',
-      [nombre, id_municipio, logo_dir, portada_dir, descripcion, direccion, coordenadas, numero_contacto, visibilidad ? 1 : 0, fecha_fundacion, req.params.id]
+    if (Object.keys(updates).length > 0) {
+      const setClause = Object.keys(updates).map((key) => `\`${key}\` = ?`).join(', ');
+      const values = Object.values(updates);
+      values.push(req.params.id);
+      const [result] = await pool.query(`UPDATE comunidad SET ${setClause}, updated_at = NOW() WHERE id_comunidad = ?`, values);
+      if (!result.affectedRows) return res.status(404).json({ message: 'Comunidad no encontrada' });
+    }
+
+    const [rows] = await pool.query(
+      'SELECT c.id_comunidad, c.nombre, c.id_municipio, m.nombre AS municipio, c.logo_dir, c.portada_dir, c.descripcion, c.direccion, c.coordenadas, c.numero_contacto, c.visibilidad, c.fecha_fundacion, c.fecha_registro, c.created_at, c.updated_at ' +
+      'FROM comunidad c JOIN municipio m ON m.id_municipio = c.id_municipio ' +
+      'WHERE c.id_comunidad = ?',
+      [req.params.id]
     );
-    if (!result.affectedRows) return res.status(404).json({ message: 'No encontrado' });
-    res.json({ id_comunidad: req.params.id, nombre, id_municipio, logo_dir, portada_dir });
+
+    if (!rows.length) return res.status(404).json({ message: 'Comunidad no encontrada' });
+    res.json(rows[0]);
   } catch (err) {
     next(err);
   }
