@@ -14,7 +14,7 @@ import { RouteCard } from './components/RouteCard'
 import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
 import { useAuthState, useSectionData } from './lib/hooks'
-import { downloadTextFile, toCsv, type CsvColumn } from './lib/csv'
+import { downloadTextFile, toCsv } from './lib/csv'
 import { readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
 import { sections, sectionsByCategory } from './lib/sections'
@@ -230,11 +230,37 @@ export default function App() {
     }
   }
 
-  const columns: CsvColumn[] = currentSection.columns.map((column) => ({ key: column.key, label: column.label }))
-
-  /** Exporta las filas filtradas de la sección activa a un CSV descargable. */
+  /** Exporta las filas filtradas de la sección activa a un CSV con TODOS los campos del registro. */
   function handleExport() {
-    const csv = toCsv(columns, filteredRows)
+    const sourceRows = filteredRows
+    // Orden legible: campos del formulario primero, luego cualquier columna extra del registro.
+    const keys: string[] = []
+    const seen = new Set<string>()
+    const orderedKeys = [
+      ...currentSection.formFields.map((field) => field.key),
+      ...Object.keys(sourceRows[0] ?? {}),
+    ]
+    for (const key of orderedKeys) {
+      if (seen.has(key)) continue
+      seen.add(key)
+      keys.push(key)
+    }
+
+    const csvRows = sourceRows.map((row) => {
+      const fullRow: Record<string, unknown> = {}
+      for (const key of keys) fullRow[key] = row[key]
+      return fullRow
+    })
+
+    const columns = keys.map((key) => ({
+      key,
+      label: key
+        .split('_')
+        .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+        .join(' '),
+    }))
+
+    const csv = toCsv(columns, csvRows)
     downloadTextFile(`${currentSection.key}-export.csv`, csv)
   }
 

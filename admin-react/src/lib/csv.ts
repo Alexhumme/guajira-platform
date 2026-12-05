@@ -8,6 +8,9 @@ export type CsvColumn = {
 function escapeCsvValue(value: unknown): string {
   const raw = value === null || value === undefined ? '' : String(value)
   const normalized = raw.trim()
+  if (typeof value === 'boolean') {
+    return normalized ? 'Sí' : 'No'
+  }
   if (/[",\n\r]/.test(normalized)) {
     return `"${normalized.replace(/"/g, '""')}"`
   }
