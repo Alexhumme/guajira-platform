@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from 'react'
-import { Download, LayoutGrid, PlusIcon, Table, Upload } from 'lucide-react'
+import { File, Download, LayoutGrid, PlusIcon, Table, Upload } from 'lucide-react'
 import { ActionButton } from './ActionButton'
 
 export type ViewMode = 'table' | 'cards'
@@ -78,7 +78,7 @@ export function ListToolbar({
           </button>
         ) : null}
         {onDownloadTemplate ? (
-          <ActionButton label="Descargar plantilla" icon={Download} onClick={() => void onDownloadTemplate()} />
+          <ActionButton label="Descargar plantilla" icon={File} onClick={() => void onDownloadTemplate()} />
         ) : null}
         <button
           className="btn btn-secondary"
