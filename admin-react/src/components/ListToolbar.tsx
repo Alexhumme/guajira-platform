@@ -19,6 +19,8 @@ type ListToolbarProps = {
   onExport?: () => void
   /** Recibe el archivo seleccionado para importar (CSV/Excel) */
   onImportFile?: (file: File) => void | Promise<void>
+  /** Genera y descarga la plantilla Excel con las columnas para importar */
+  onDownloadTemplate?: () => void | Promise<void>
 }
 
 export function ListToolbar({
@@ -33,6 +35,7 @@ export function ListToolbar({
   onViewModeChange,
   onExport,
   onImportFile,
+  onDownloadTemplate,
 }: ListToolbarProps) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -73,6 +76,9 @@ export function ListToolbar({
           <button className="btn btn-secondary" type="button" onClick={onExport}>
             <Download size={15} /> Exportar
           </button>
+        ) : null}
+        {onDownloadTemplate ? (
+          <ActionButton label="Descargar plantilla" icon={Download} onClick={() => void onDownloadTemplate()} />
         ) : null}
         <button
           className="btn btn-secondary"

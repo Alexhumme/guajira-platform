@@ -105,6 +105,7 @@ export const sections: SectionDefinition[] = [
     icon: Users,
     category: 'gestion',
     entityIdKey: 'id_miembro',
+    duplicateField: 'cedula',
     columns: [
       { key: 'avatar_dir', label: 'Avatar', render: (row) => {
           const src = String(row.avatar_dir ?? '')
@@ -225,6 +226,7 @@ export const sections: SectionDefinition[] = [
     icon: Sparkles,
     category: 'contenido',
     entityIdKey: 'id_categoria_turistica',
+    duplicateField: 'nombre',
     columns: [
       { key: 'id_categoria_turistica', label: 'ID' },
       { key: 'nombre', label: 'Nombre' },
@@ -239,6 +241,7 @@ export const sections: SectionDefinition[] = [
     icon: Briefcase,
     category: 'contenido',
     entityIdKey: 'id_tipo_producto',
+    duplicateField: 'nombre',
     columns: [
       { key: 'id_tipo_producto', label: 'ID' },
       { key: 'nombre', label: 'Nombre' },
@@ -255,6 +258,7 @@ export const sections: SectionDefinition[] = [
     icon: MapPin,
     category: 'territorio',
     entityIdKey: 'id_departamento',
+    duplicateField: 'nombre',
     columns: [
       { key: 'id_departamento', label: 'ID' },
       { key: 'nombre', label: 'Nombre' },
@@ -307,6 +311,7 @@ export const sections: SectionDefinition[] = [
     icon: ShieldCheck,
     category: 'sistema',
     entityIdKey: 'id_rol',
+    duplicateField: 'nombre',
     columns: [
       { key: 'id_rol', label: 'ID' },
       { key: 'nombre', label: 'Nombre' },

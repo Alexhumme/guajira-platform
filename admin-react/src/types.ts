@@ -46,6 +46,8 @@ export type SectionDefinition = {
   emptyMessage?: string
   /** Permite alternar entre vista de tabla y vista de tarjetas en la toolbar */
   supportsCardView?: boolean
+  /** Campo único usado para detectar duplicados al importar (ej: cedula en miembros) */
+  duplicateField?: string
 }
 
 export type SectionKey =

@@ -1,6 +1,8 @@
 // Lectura de archivos (Excel .xlsx/.xls o CSV) a filas de registros,
 // usando la libreria SheetJS (xlsx) cargada de forma diferida.
 
+import type { SectionDefinition } from '../types'
+
 export async function readSpreadsheetRows(file: File): Promise<Record<string, unknown>[]> {
   const XLSX = await import('xlsx')
   const buffer = new Uint8Array(await file.arrayBuffer())
@@ -37,4 +39,34 @@ export async function readSpreadsheetRows(file: File): Promise<Record<string, un
   }
 
   return rows
+}
+
+/**
+ * Genera y descarga una plantilla en Excel para la sección indicada,
+ * con las columnas (campos del formulario) listas para llenar con los datos
+ * que se quieren importar.
+ */
+export async function downloadImportTemplate(section: Pick<SectionDefinition, 'key' | 'formFields'>) {
+  const XLSX = await import('xlsx')
+  const workbook = new XLSX.Workbook()
+  const worksheet = workbook.addWorksheet('Datos')
+
+  const fields = section.formFields.filter((field) => field.type !== 'media' && field.type !== 'subcrud')
+  const headerRow = fields.map((field) => field.label)
+  worksheet.addRow(headerRow)
+
+  fields.forEach((field, index) => {
+    worksheet.getColumn(index + 1).width = Math.max(16, String(field.label).length + 4)
+  })
+
+  const data = (await (workbook.xlsx as unknown as { writeBuffer: () => Promise<ArrayBuffer> }).writeBuffer()) as ArrayBuffer
+  const blob = new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = `${section.key}-plantilla.xlsx`
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
 }

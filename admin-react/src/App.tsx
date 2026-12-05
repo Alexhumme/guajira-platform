@@ -15,7 +15,7 @@ import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
 import { useAuthState, useSectionData } from './lib/hooks'
 import { downloadTextFile, toCsv } from './lib/csv'
-import { readSpreadsheetRows } from './lib/spreadsheet'
+import { downloadImportTemplate, readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
 import { sections, sectionsByCategory } from './lib/sections'
 import type { SectionDefinition, SectionKey } from './types'
@@ -303,6 +303,22 @@ export default function App() {
           failures.push('Fila sin columnas reconocidas, se omitió')
           continue
         }
+
+        // Detección de duplicados por campo único configurado para la sección (ej: cédula)
+        const duplicateField = currentSection.duplicateField
+        const existingRowsList = rowsBySection[currentSection.key] ?? filteredRows
+        const duplicateValue = duplicateField ? payload[duplicateField] : undefined
+        const isDuplicate =
+          Boolean(duplicateField) &&
+          duplicateValue !== undefined &&
+          existingRowsList.some((item) => String(item[duplicateField] ?? '') === String(duplicateValue))
+
+        if (isDuplicate) {
+          const fieldLabel = currentSection.formFields.find((field) => field.key === duplicateField)?.label ?? duplicateField
+          failures.push(`La ${fieldLabel} ${duplicateValue} ya existe en la base de datos, por favor.`)
+          continue
+        }
+
         try {
           await createRecord<Record<string, unknown>>(currentSection.endpoint, payload)
           created += 1
@@ -329,6 +345,11 @@ export default function App() {
     } finally {
       setSubmitting(false)
     }
+  }
+
+  /** Genera y descarga la plantilla Excel con las columnas para importar. */
+  async function handleDownloadTemplate() {
+    await downloadImportTemplate(currentSection)
   }
 
   /** Renderiza la tarjeta correspondiente a la sección activa (vista de tarjetas). */
@@ -405,6 +426,7 @@ export default function App() {
             onViewModeChange={setViewMode}
             onExport={handleExport}
             onImportFile={handleImportFile}
+            onDownloadTemplate={handleDownloadTemplate}
           />
 
           {loginError ? <p className="auth-error">{loginError}</p> : null}
