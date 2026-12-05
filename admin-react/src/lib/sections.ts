@@ -44,6 +44,7 @@ export const sections: SectionDefinition[] = [
     formFields: [
       { key: 'nombre', label: 'Nombre', type: 'text', required: true },
       { key: 'id_municipio', label: 'Municipio', type: 'select', required: true, optionSource: '/api/municipios' },
+      { key: 'logo_dir', label: 'Logo', type: 'media', allowUpload: true, allowUrl: true, allowExisting: true, uploadEndpoint: '/api/comunidades/upload', existingSource: '/api/comunidades/uploads' },
       { key: 'descripcion', label: 'Descripción', type: 'textarea' },
       { key: 'direccion', label: 'Dirección', type: 'text' },
       { key: 'numero_contacto', label: 'Número de contacto', type: 'text' },
