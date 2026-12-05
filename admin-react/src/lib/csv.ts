@@ -6,15 +6,20 @@ export type CsvColumn = {
 }
 
 function escapeCsvValue(value: unknown): string {
-  const raw = value === null || value === undefined ? '' : String(value)
-  const normalized = raw.trim()
-  if (typeof value === 'boolean') {
-    return normalized ? 'Sí' : 'No'
+  if (typeof value === 'boolean') return value ? 'Sí' : 'No'
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'number') {
+    // Enteros se emiten en notación decimal (evita notación científica tipo 1e+21)
+    const integerValue = Number.isInteger(value) ? value : Number(value.toFixed(6))
+    const asString = String(integerValue)
+    const normalized = /e/i.test(asString) ? String(BigInt(Math.round(integerValue))) : asString
+    return normalized
   }
-  if (/[",\n\r]/.test(normalized)) {
-    return `"${normalized.replace(/"/g, '""')}"`
+  const raw = String(value).trim()
+  if (/[",\n\r]/.test(raw)) {
+    return `"${raw.replace(/"/g, '""')}"`
   }
-  return normalized
+  return raw
 }
 
 /** Serializa una lista de filas (objetos) a CSV usando las columnas indicadas. */

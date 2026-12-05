@@ -2,7 +2,7 @@
    Comured Admin — Monitoreo (Vista de detalle de comunidad)
    ========================================================================== */
 
-.monitoring-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.monitoring-layout { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; flex-direction: column;}
 .monitoring-layout .table-wrap { flex: 1 1 55%; min-width: 320px; }
 .monitoring-detail {
   flex: 1 1 320px;
