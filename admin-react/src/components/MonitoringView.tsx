@@ -158,7 +158,7 @@ export function MonitoringView({
       .finally(() => { if (isMounted) setDetailLoading(false) })
 
     return () => { isMounted = false }
-  }, [selectedId])
+  }, [selectedId, rows])
 
   useEffect(() => {
     setMemberPage(1)
