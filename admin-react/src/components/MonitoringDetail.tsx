@@ -29,7 +29,21 @@ export type MonitoringDetailData = {
   rutas?: { id: string; nombre: string; descripcion?: string; duracion?: string; distancia?: string; dificultad?: string; tipo_experiencia?: string; portada?: string | null }[]
   redes?: { id: string; red_social: string; usuario?: string; link?: string }[]
   asociaciones?: { id: number; nombre: string; acronimo?: string; logo_dir?: string | null }[]
-  miembros?: { id: string | number; nombre: string; cedula?: string; contacto?: string; correo?: string; rol: string; estado?: string; es_lider: boolean }[]
+  miembros?: {
+    id: string | number
+    id_miembro?: string | number
+    nombre?: string
+    nombres?: string
+    cedula?: string
+    contacto?: string
+    correo?: string
+    numero_contacto?: string
+    email_contacto?: string
+    rol?: string
+    rol_nombre?: string
+    estado?: string
+    es_lider: boolean
+  }[]
   gender?: { masculino: number; femenino: number; otros: number; sin_genero: number; total: number }
   counts?: { miembros: number; fotos: number; redes: number; posts: number; productos: number; rutas: number }
   maturity: {
@@ -67,9 +81,9 @@ export type MonitoringDetailProps = {
   onEdit?: (row: Record<string, unknown>) => void
   onDelete?: (row: Record<string, unknown>) => void
   onView?: (row: Record<string, unknown>) => void
+  /** Abre la vista detalle del miembro (`Ver ficha`). */
+  onViewMember?: (row: Record<string, unknown>) => void
   onClose?: () => void
-  /** Publicar / ocultar comunidad. */
-  onToggleVisibility?: (row: Record<string, unknown>, visible: boolean) => void
   /** Fila original para pasar en el contexto del criterio. */
   row?: Record<string, unknown>
   /** Exportar la ficha. */
@@ -77,7 +91,7 @@ export type MonitoringDetailProps = {
 }
 
 /** Panel de detalle de comunidad (propuesta "Ficha de Madurez Comunitaria"). */
-export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView, onClose, onToggleVisibility, row, onExport }: MonitoringDetailProps) {
+export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView, onClose, onViewMember, row, onExport }: MonitoringDetailProps) {
   const profile = detail.profile
   const maturity = detail.maturity
   const score = Number(maturity.score ?? 0)
@@ -103,7 +117,7 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
     const q = memberQuery.toLowerCase().trim()
     if (!q) return members
     return members.filter((m) =>
-      m.nombre.toLowerCase().includes(q) ||
+      memberName(m).toLowerCase().includes(q) ||
       (m.contacto ?? '').replace(/\s/g, '').includes(q) ||
       (m.correo ?? '').toLowerCase().includes(q))
   }, [members, memberQuery])
@@ -151,11 +165,7 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
               </div>
 
               <div className="monitoring-community-actions">
-                {onToggleVisibility ? (
-                  <button type="button" className="btn btn-secondary btn-sm" onClick={() => onToggleVisibility({ ...profile }, !visibilidad)}>
-                    <Globe size={13} /> {visibilidad ? 'Ocultar' : 'Publicar'}
-                  </button>
-                ) : null}
+                {onView ? <ActionButton label="Ver en la plataforma" icon={Globe} onClick={() => onView({ ...profile })} /> : null}
                 {onEdit ? <ActionButton label="Editar" icon={Pencil} onClick={() => onEdit({ ...profile })} /> : null}
                 {onDelete ? <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={() => onDelete({ ...profile })} /> : null}
               </div>
@@ -186,9 +196,9 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
                   <span className="monitoring-org-avatar"><UserCheck size={14} /></span>
                   <div className="min-w-0">
                     <span className="monitoring-org-tag tag-leader">Líder definido</span>
-                    <h4 className="monitoring-org-name">{leader.nombre}</h4>
-                    {leader.contacto ? <p className="monitoring-org-meta"><Phone size={11} /> {formatPhone(leader.contacto)}</p> : null}
-                    {leader.correo ? <p className="monitoring-org-meta"><Mail size={11} /> <span className="truncate">{leader.correo}</span></p> : null}
+                    <h4 className="monitoring-org-name">{memberName(leader)}</h4>
+                    {(leader.contacto ?? leader.numero_contacto) ? <p className="monitoring-org-meta"><Phone size={11} /> {formatPhone(leader.contacto ?? leader.numero_contacto)}</p> : null}
+                    {(leader.correo ?? leader.email_contacto) ? <p className="monitoring-org-meta"><Mail size={11} /> <span className="truncate">{leader.correo ?? leader.email_contacto}</span></p> : null}
                   </div>
                 </div>
               )) : (
@@ -230,16 +240,16 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
               {paginatedMembers.length ? paginatedMembers.map((m) => (
                 <div key={String(m.id)} className="monitoring-member-row">
                   <div className="monitoring-member-left">
-                    <span className={`monitoring-member-avatar ${m.es_lider ? 'is-leader' : ''}`}>{initials(m.nombre)}</span>
+                    <span className={`monitoring-member-avatar ${m.es_lider ? 'is-leader' : ''}`}>{initials(memberName(m))}</span>
                     <div className="min-w-0">
                       <div className="monitoring-member-name-row">
-                        <span className="monitoring-member-name">{m.nombre}</span>
+                        <span className="monitoring-member-name">{memberName(m)}</span>
                         <span className={`monitoring-org-tag ${m.es_lider ? 'tag-leader' : ''}`}>{m.es_lider ? 'Líder' : (m.rol ?? 'miembro')}</span>
                       </div>
                       <div className="monitoring-member-meta">{m.contacto ? <span>{formatPhone(m.contacto)}</span> : null}{m.correo ? <span>• {m.correo}</span> : null}</div>
                     </div>
                   </div>
-                  {onView ? <button type="button" className="monitoring-member-link" onClick={() => onView({ id_miembro: m.id, nombres: m.nombre, comunidad: profile.nombre, id_comunidad: communityId })}>Ver ficha →</button> : null}
+                  {onViewMember ? <button type="button" className="monitoring-member-link" onClick={() => onViewMember({ id_miembro: m.id_miembro ?? m.id, nombres: memberName(m), comunidad: profile.nombre, id_comunidad: communityId, rol: m.rol ?? m.rol_nombre, contacto: m.contacto ?? m.numero_contacto, correo: m.correo ?? m.email_contacto, numero_contacto: m.numero_contacto ?? m.contacto, cedula: m.cedula, es_lider: m.es_lider })}>Ver ficha →</button> : null}
                 </div>
               )) : <div className="empty-state">No se encontraron miembros con ese criterio.</div>}
             </div>
@@ -313,4 +323,8 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
 
 function initials(name: string): string {
   return name.split(/\s+/).slice(0, 2).map((w) => w.charAt(0)).join('').toUpperCase() || '?'
+}
+
+function memberName(m: { nombre?: string; nombres?: string }): string {
+  return String(m.nombre ?? m.nombres ?? '')
 }

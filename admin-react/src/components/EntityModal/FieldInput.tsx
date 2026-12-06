@@ -1,5 +1,6 @@
 import type { FormField } from '../../types'
 import type { SelectOption } from './types'
+import { normalizeBoolean } from './helpers'
 
 type FieldInputProps = {
   field: FormField
@@ -44,12 +45,12 @@ export function FieldInput({ field, value, options, onChange }: FieldInputProps)
           id={field.key}
           type="checkbox"
           className="toggle-checkbox"
-          checked={Boolean(value)}
+          checked={normalizeBoolean(value)}
           onChange={(event) => onChange(event.target.checked)}
         />
         {/* Va inmediatamente después del input: los selectores de hermano
             adyacente (.toggle-checkbox + .toggle-slider) dependen de ello */}
-        <span className="toggle-slider" aria-checked={Boolean(value)} role="switch"></span>
+        <span className="toggle-slider" aria-checked={normalizeBoolean(value)} role="switch"></span>
         <span>{labelText}{isRequired}</span>
       </label>
     )

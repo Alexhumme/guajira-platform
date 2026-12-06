@@ -51,8 +51,8 @@ type MonitoringViewProps = {
   onClose?: () => void
   /** Renderiza solo el detalle (sin grilla). */
   detailOnly?: boolean
-  /** Publicar / ocultar comunidad. */
-  onToggleVisibility?: (row: Record<string, unknown>, visible: boolean) => void
+  /** Abre la vista detalle del miembro (Ver ficha). */
+  onViewMember?: (row: Record<string, unknown>) => void
 }
 
 const MAX_MATURITY = 10
@@ -164,7 +164,7 @@ export function MonitoringView({
   initialSelectedId = null,
   onClose,
   detailOnly = false,
-  onToggleVisibility,
+  onViewMember,
 }: MonitoringViewProps) {
   const [selectedId, setSelectedId] = useState<string | number | null>(initialSelectedId)
   const [detail, setDetail] = useState<MonitoringDetail | null>(null)
@@ -232,7 +232,7 @@ export function MonitoringView({
               onDelete={onDelete ? (row) => onDelete(row) : undefined}
               onView={onView}
               onClose={closeDetail}
-              onToggleVisibility={onToggleVisibility}
+              onViewMember={onViewMember}
             />
         ) : null}
     </div>

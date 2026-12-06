@@ -1,8 +1,20 @@
 import type { FormField } from '../../types'
 import type { SelectOption } from './types'
 
+/** Normaliza un valor a booleano para checkboxes/switches. */
+export function normalizeBoolean(value: unknown): boolean {
+  if (value === null || value === undefined || value === '') return false
+  if (typeof value === 'boolean') return value
+  if (typeof value === 'number') return value > 0
+  const normalized = String(value).trim().toLowerCase()
+  // Cadenas numéricas: '0'/'1' (no usar Boolean('0'))
+  if (normalized === '0') return false
+  if (normalized === '1') return true
+  return !['false', 'no', 'off', 'inactivo', 'inactive', 'oculto', 'no visible', 'hidden', 'disabled', 'none'].includes(normalized)
+}
+
 export function normalizeFieldValue(field: FormField, value: unknown) {
-  if (field.type === 'checkbox') return Boolean(value)
+  if (field.type === 'checkbox') return normalizeBoolean(value)
   if (field.type === 'number') {
     if (value === '' || value === null || value === undefined) return ''
     return Number(value)
