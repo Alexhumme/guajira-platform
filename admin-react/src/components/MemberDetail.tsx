@@ -58,12 +58,14 @@ type MemberDetailProps = {
   onProductEdit?: (row: Record<string, unknown>) => void
   onProductDelete?: (row: Record<string, unknown>) => void
   onAddProduct?: () => void
+  /** Clave de recarga: al cambiar, re-carga posts/productos/asociaciones. */
+  refreshKey?: number | string
 }
 
 /** Vista de detalle de miembro (rediseño): hero + tabs Datos / Posts / Productos. */
 export function MemberDetail({
   member, onClose, onBack, onEdit, onDelete, onCommunityClick, onContactCommunityClick,
-  onPostView, onPostEdit, onPostDelete, onAddPost, onProductView, onProductEdit, onProductDelete, onAddProduct,
+  onPostView, onPostEdit, onPostDelete, onAddPost, onProductView, onProductEdit, onProductDelete, onAddProduct, refreshKey,
 }: MemberDetailProps) {
   const memberId = String(member.id_miembro)
   const [activeTab, setActiveTab] = useState<'datos' | 'posts' | 'productos'>('datos')
@@ -116,7 +118,7 @@ export function MemberDetail({
 
     void load()
     return () => { mounted = false }
-  }, [memberId])
+  }, [memberId, refreshKey])
 
   const isRepresentante = representantes.length > 0
   const name = String(member.nombres ?? member.nombre ?? 'Miembro')

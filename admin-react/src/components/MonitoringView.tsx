@@ -53,6 +53,8 @@ type MonitoringViewProps = {
   detailOnly?: boolean
   /** Abre la vista detalle del miembro (Ver ficha). */
   onViewMember?: (row: Record<string, unknown>) => void
+  /** Clave de recarga: al cambiar, re-carga el detalle. */
+  refreshKey?: number | string
 }
 
 const MAX_MATURITY = 10
@@ -165,6 +167,7 @@ export function MonitoringView({
   onClose,
   detailOnly = false,
   onViewMember,
+  refreshKey,
 }: MonitoringViewProps) {
   const [selectedId, setSelectedId] = useState<string | number | null>(initialSelectedId)
   const [detail, setDetail] = useState<MonitoringDetail | null>(null)
@@ -189,7 +192,7 @@ export function MonitoringView({
       .finally(() => { if (isMounted) setDetailLoading(false) })
 
     return () => { isMounted = false }
-  }, [selectedId, rows])
+  }, [selectedId, rows, refreshKey])
 
   const selectedRow = selectedId === null ? undefined : rows.find((candidate) => String(candidate.id_comunidad ?? '') === String(selectedId))
 

@@ -122,6 +122,9 @@ export default function App() {
   // Vistas de detalle escalables (comunidad / miembro)
   const [communityDetailId, setCommunityDetailId] = useState<string | null>(null)
   const [memberDetail, setMemberDetail] = useState<Record<string, unknown> | null>(null)
+  // Clave de recarga de vistas de detalle: se incrementa tras cualquier cambio para forzar re-fetch.
+  const [detailReloadKey, setDetailReloadKey] = useState(0)
+  const bumpDetailReload = () => setDetailReloadKey((key) => key + 1)
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -341,6 +344,10 @@ export default function App() {
 
       setModalState({ open: false, mode: 'create' })
 
+      // Reflejar el cambio en todas las vistas de detalle + listas.
+      bumpDetailReload()
+      refreshMemberDetail()
+
       if (nestedFailures.length) {
         setLoginError(`Registro guardado, pero hubo problemas al subir recursos: ${nestedFailures.join(' | ')}`)
       }
@@ -362,11 +369,23 @@ export default function App() {
         ...current,
         [section.key]: (current[section.key] ?? []).filter((item) => String(item[section.entityIdKey]) !== String(id)),
       }))
+      bumpDetailReload()
     } catch (error) {
       console.error(error)
       const message = error instanceof Error ? error.message : 'No se pudo eliminar el registro'
       setLoginError(message)
     }
+  }
+
+  /** Re-sincroniza el miembro abierto en la vista detalle con los datos del backend. */
+  async function refreshMemberDetail() {
+    if (!memberDetail) return
+    const id = memberDetail.id_miembro
+    if (id === undefined || id === null || id === '') return
+    const miembros = sections.find((item) => item.key === 'miembros')
+    const list = await readJson<Record<string, unknown>[]>(miembros?.endpoint ?? '/api/miembros').catch(() => [] as Record<string, unknown>[])
+    const fresh = list.find((item) => String(item.id_miembro ?? item.id ?? '') === String(id))
+    if (fresh) setMemberDetail(fresh)
   }
 
   async function handleViewRecord(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
@@ -725,6 +744,7 @@ export default function App() {
               onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onCriterion={handleCriterionAction}
               onViewMember={(row) => setMemberDetail(row)}
+              refreshKey={detailReloadKey}
             />
           ) : memberDetail ? (
             <MemberDetail
@@ -743,6 +763,7 @@ export default function App() {
               onProductEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
               onProductDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
               onAddProduct={() => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } })}
+              refreshKey={detailReloadKey}
             />
           ) : loading ? (
             <div className="empty-state">
