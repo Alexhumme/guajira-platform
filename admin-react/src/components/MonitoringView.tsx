@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Loader2, Check, X, Image as ImageIcon, FileText, ShoppingCart, Compass, Share2, Users, MapPin, Globe, Pencil, Trash2, ChevronLeft, ArrowRight } from 'lucide-react'
 import { ActionButton } from './ActionButton'
+import { MonitoringDetail } from './MonitoringDetail'
 import { readJson, resolveApiPath } from '../lib/api'
 
 type MaturityLevel = { label: string; color: string }
@@ -50,6 +51,8 @@ type MonitoringViewProps = {
   onClose?: () => void
   /** Renderiza solo el detalle (sin grilla). */
   detailOnly?: boolean
+  /** Publicar / ocultar comunidad. */
+  onToggleVisibility?: (row: Record<string, unknown>, visible: boolean) => void
 }
 
 const MAX_MATURITY = 10
@@ -161,13 +164,13 @@ export function MonitoringView({
   initialSelectedId = null,
   onClose,
   detailOnly = false,
+  onToggleVisibility,
 }: MonitoringViewProps) {
   const [selectedId, setSelectedId] = useState<string | number | null>(initialSelectedId)
   const [detail, setDetail] = useState<MonitoringDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
-  const [memberPage, setMemberPage] = useState(1)
-  const MEMBERS_PAGE_SIZE = 5
+
 
   useEffect(() => {
     if (selectedId === null) {
@@ -188,21 +191,10 @@ export function MonitoringView({
     return () => { isMounted = false }
   }, [selectedId, rows])
 
-  useEffect(() => {
-    setMemberPage(1)
-  }, [selectedId])
-
-  const selectedProfile = detail?.profile
-  const leaders = (detail?.miembros ?? []).filter((member) => member.es_lider)
-  const members = detail?.miembros ?? []
-  const paginatedMembers = members.slice((memberPage - 1) * MEMBERS_PAGE_SIZE, memberPage * MEMBERS_PAGE_SIZE)
-  const totalMemberPages = Math.max(1, Math.ceil(members.length / MEMBERS_PAGE_SIZE))
-  const score = detail?.maturity.score ?? Number(selectedRowScore(rows, selectedId)) ?? 0
-  const maxScore = detail?.maturity.maxScore ?? MAX_MATURITY
+  const selectedRow = selectedId === null ? undefined : rows.find((candidate) => String(candidate.id_comunidad ?? '') === String(selectedId))
 
   function closeDetail() {
     setSelectedId(null)
-    setMemberPage(1)
     onClose?.()
   }
 
@@ -232,172 +224,16 @@ export function MonitoringView({
             <button type="button" className="btn btn-secondary" onClick={closeDetail}>Volver</button>
           </div>
         ) : detail ? (
-          <aside className="monitoring-detail">
-            <div className="monitoring-detail-toolbar">
-              <ActionButton label='Volver' icon={ChevronLeft} onClick={closeDetail}/>
-              {onView ? <ActionButton label="Ver en la plataforma" icon={Globe} onClick={() => onView({ ...detail.profile })} /> : null}
-              {onEdit ? <ActionButton label="Editar" icon={Pencil} onClick={() => onEdit({ ...detail.profile })} /> : null}
-              {onDelete ? <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={() => onDelete({ ...detail.profile })} /> : null}
-            </div>
-
-            {detail.profile.portada_dir ? (
-              <img className="monitoring-portada" src={resolveApiPath(detail.profile.portada_dir)} alt={`Portada de ${detail.profile.nombre}`} />
-            ) : null}
-
-            <div className="monitoring-detail-header">
-              {detail.profile.logo_dir ? (
-                <img className="monitoring-logo" src={resolveApiPath(detail.profile.logo_dir)} alt={`Logo de ${detail.profile.nombre}`} />
-              ) : (
-                <div className="monitoring-logo-placeholder">{String(detail.profile.nombre ?? '').charAt(0).toUpperCase() || 'C'}</div>
-              )}
-              <div>
-                <h3>{detail.profile.nombre}</h3>
-                <p className="muted">{detail.profile.municipio} · {detail.profile.departamento}</p>
-              </div>
-            </div>
-
-            {/* Detalles de la comunidad */}
-            <div className="monitoring-section">
-              <h4 className="section-title">Comunidad</h4>
-              {detail.profile.descripcion ? <p className="monitoring-description">{detail.profile.descripcion}</p> : null}
-              <div className="monitoring-contact">
-                {detail.profile.numero_contacto ? (
-                  <span className="contact-chip"><MapPin size={14} /> {String(detail.profile.numero_contacto)}</span>
-                ) : null}
-                {detail.profile.direccion ? (
-                  <span className="contact-chip"><MapPin size={14} /> {String(detail.profile.direccion)}</span>
-                ) : null}
-                {detail.profile.fecha_registro ? <span className="contact-chip">Desde {String(detail.profile.fecha_registro)}</span> : null}
-              </div>
-            </div>
-
-            {/* Líderes y asociaciones */}
-            {(leaders.length > 0 || (detail.asociaciones ?? []).length > 0) ? (
-              <div className="monitoring-section">
-                <h4 className="section-title">Organización</h4>
-                {leaders.length > 0 ? (
-                  <div className="monitoring-members">
-                    {leaders.map((leader) => (
-                      <div key={String(leader.id)} className="leader-card">
-                        <div className="leader-avatar">{String(leader.nombre ?? '').charAt(0).toUpperCase() || 'L'}</div>
-                        <div className="leader-meta">
-                          <p className="leader-name">{leader.nombre}</p>
-                          <p className="muted">{leader.rol}{leader.contacto ? ` · ${leader.contacto}` : ''}</p>
-                          {leader.correo ? <p className="muted">{leader.correo}</p> : null}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-                {(detail.asociaciones ?? []).length > 0 ? (
-                  <div className="monitoring-sublist">
-                    <h5 className="section-subtitle">Asociaciones</h5>
-                    {detail.asociaciones!.map((asociacion) => (
-                      <div key={String(asociacion.id)} className="preview-item">
-                        <div className="preview-meta">
-                          <div className="preview-title">{asociacion.nombre}</div>
-                          <div className="preview-sub"><span>{asociacion.acronimo ?? 'Sin acrónimo'}</span></div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-
-            {/* Progreso de madurez */}
-            <div className="monitoring-section">
-              <h4 className="section-title">Madurez</h4>
-              <div className="monitoring-progress">
-                <div className="monitoring-progress-bar">
-                  <span style={{ width: `${maxScore > 0 ? Math.min(100, (score / maxScore) * 100) : 0}%` }} />
-                </div>
-                <p className="monitoring-progress-meta">
-                  <strong>{score}/{maxScore}</strong> criterios cumplidos · Nivel {detail.maturity.level.label}
-                </p>
-              </div>
-              <ul className="indicator-list">
-                {detail.maturity.indicators.map((item) => (
-                  <li key={item.key}>
-                    <button
-                      type="button"
-                      className={`monitoring-criterion ${item.ok ? 'ok' : 'fail'}`}
-                      onClick={() => {
-                        if (item.ok || !onCriterion) return
-                        const selectedRow = selectedId === null ? undefined : rows.find((candidate) => String(candidate.id_comunidad ?? '') === String(selectedId))
-                        onCriterion(item.key, {
-                          comunidadId: selectedProfile?.id_comunidad !== undefined && selectedProfile?.id_comunidad !== null ? String(selectedProfile.id_comunidad) : selectedId !== null ? String(selectedId) : undefined,
-                          comunidadNombre: String(selectedProfile?.nombre ?? ''),
-                          row: selectedRow,
-                        })
-                      }}
-                    >
-                      {item.ok ? <Check size={14} /> : <X size={14} />}
-                      <span>{item.label}</span>
-                      <span className="monitoring-criterion-status">{item.ok ? 'Cumple' : 'Faltante'}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Redes sociales */}
-            {detail.redes && detail.redes.length > 0 ? (
-              <div className="monitoring-section">
-                <h4 className="section-title">Redes sociales</h4>
-                <div className="preview-list">
-                  {detail.redes.map((red) => (
-                    <div key={red.id} className="preview-item">
-                      <div className="preview-meta">
-                        <div className="preview-title">{red.red_social}</div>
-                        <div className="preview-sub">{red.usuario ?? ''}</div>
-                        {red.link ? <a href={red.link} target="_blank" rel="noopener noreferrer" className="preview-link">Ver enlace</a> : null}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            {/* Miembros */}
-            <div className="monitoring-section">
-              <h4 className="section-title">Miembros y liderazgo</h4>
-              <div className="monitoring-members">
-                <div className="member-stat">
-                  <span className="stat-number">{detail.counts.miembros ?? 0}</span>
-                  <span className="stat-label">miembros totales</span>
-                </div>
-              </div>
-              <div className="members-list">
-                <h5 className="section-subtitle">Miembros de la comunidad</h5>
-                <div className="preview-list">
-                  {paginatedMembers.map((m) => (
-                    <div key={String(m.id)} className="preview-item member-item">
-                      <div className="preview-meta">
-                        <div className="preview-title">{m.nombre}</div>
-                        <div className="preview-sub">
-                          {m.es_lider ? <span className="role-chip leader-chip">Líder</span> : <span className="role-chip">{m.rol}</span>}
-                          {m.contacto ? <span>{m.contacto}</span> : null}
-                          {m.correo ? <span>{m.correo}</span> : null}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                {members.length > MEMBERS_PAGE_SIZE ? (
-                  <div className="monitoring-pagination">
-                    <button type="button" className="btn btn-secondary" disabled={memberPage <= 1} onClick={() => setMemberPage((current) => Math.max(1, current - 1))}>
-                      Anterior
-                    </button>
-                    <span>Página {memberPage} de {totalMemberPages}</span>
-                    <button type="button" className="btn btn-secondary" disabled={memberPage >= totalMemberPages} onClick={() => setMemberPage((current) => current + 1)}>
-                      Siguiente
-                    </button>
-                  </div>
-                ) : null}
-              </div>
-            </div>
-          </aside>
+          <MonitoringDetail
+              detail={detail}
+              row={selectedRow}
+              onCriterion={onCriterion}
+              onEdit={onEdit ? (row) => onEdit(row) : undefined}
+              onDelete={onDelete ? (row) => onDelete(row) : undefined}
+              onView={onView}
+              onClose={closeDetail}
+              onToggleVisibility={onToggleVisibility}
+            />
         ) : null}
     </div>
   )

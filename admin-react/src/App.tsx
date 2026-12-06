@@ -352,6 +352,22 @@ export default function App() {
     }
   }
 
+  /** Publicar / ocultar comunidad. */
+  async function handleToggleCommunityVisibility(row: Record<string, unknown>, visible: boolean) {
+    const id = row.id_comunidad
+    if (id === undefined || id === null || id === '') return
+    const comunidades = sections.find((item) => item.key === 'comunidades')
+    try {
+      await updateRecord(`/api/comunidades/${id}`, { visibilidad: visible ? 1 : 0 })
+      const updatedRows = await readJson<Record<string, unknown>[]>('/api/comunidades')
+      setRowsBySection((current) => ({ ...current, comunidades: Array.isArray(updatedRows) ? updatedRows : [] }))
+      const monitoringRows = await readJson<Record<string, unknown>[]>('/api/monitoring/comunidades').catch(() => [] as Record<string, unknown>[])
+      setRowsBySection((current) => ({ ...current, monitoring: Array.isArray(monitoringRows) ? monitoringRows : [] }))
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'No se pudo cambiar la visibilidad')
+    }
+  }
+
   async function handleDelete(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
     const id = row[section.entityIdKey]
     if (!id || !window.confirm('¿Deseas eliminar este registro?')) return
@@ -724,6 +740,7 @@ export default function App() {
               onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onCriterion={handleCriterionAction}
+              onToggleVisibility={handleToggleCommunityVisibility}
             />
           ) : memberDetail ? (
             <MemberDetail
@@ -747,6 +764,7 @@ export default function App() {
               onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onCriterion={handleCriterionAction}
+              onToggleVisibility={handleToggleCommunityVisibility}
             />
           ) : (
             <>

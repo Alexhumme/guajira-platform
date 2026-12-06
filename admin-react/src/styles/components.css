@@ -371,7 +371,7 @@
 .entity-detail-value { font-weight: 600; color: var(--color-foreground); overflow-wrap: anywhere; }
 .entity-detail-aside { min-width: 0; }
 
-/* Representante de asociación */
+/* Representante de asociaciï¿½n */
 .representante-card { border: 1px solid var(--color-border); border-radius: var(--radius-md); padding: 14px; background: var(--color-card); }
 .representante-card h4 { margin: 0 0 8px; display: flex; align-items: center; gap: 6px; font-size: 0.95rem; color: var(--color-foreground); }
 .representante-card.is-representante { border-color: oklch(0.85 0.12 145 / 0.8); background: oklch(0.94 0.12 145 / 0.3); }
@@ -384,7 +384,7 @@
 .filterable-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .filterable-list-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
-/* ===================== MemberDetail (rediseño panel detalle de miembro) ===================== */
+/* ===================== MemberDetail (rediseï¿½o panel detalle de miembro) ===================== */
 .member-detail { display: flex; flex-direction: column; gap: 0; padding: 0; overflow: hidden; }
 
 /* Hero */
@@ -441,7 +441,7 @@
 @media (min-width: 1024px) { .member-datos-grid { grid-template-columns: 2fr 1fr; } }
 .member-datos-main { display: flex; flex-direction: column; gap: 20px; }
 .member-datos-aside { display: flex; flex-direction: column; gap: 20px; }
-.member-block { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-card); padding: 16px 18px; }
+.member-block { border-radius: var(--radius-lg); background: var(--color-card); padding: 16px 18px; }
 .member-block-title { margin: 0 0 12px; display: flex; align-items: center; gap: 8px; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted-foreground); }
 .member-field-grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
 @media (min-width: 640px) { .member-field-grid { grid-template-columns: repeat(3, 1fr); } }
@@ -467,7 +467,7 @@
 .representante-name { margin: 2px 0 0; font-family: var(--font-serif); font-weight: 700; font-size: 0.88rem; color: var(--color-foreground); }
 .representante-empty { padding: 16px; border-radius: var(--radius-md); background: var(--color-sand); border: 1px dashed var(--color-border); text-align: center; }
 .representante-empty p { margin: 0; font-size: 0.78rem; color: var(--color-muted-foreground); }
-.member-activity { background: var(--color-sand); }
+.member-activity { background: var(--color-background); }
 .member-activity-title { margin: 0 0 10px; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--color-muted-foreground); }
 .member-activity-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .member-activity-card { display: flex; flex-direction: column; gap: 2px; padding: 12px; border-radius: var(--radius-md); background: var(--color-card); border: 1px solid var(--color-border); text-align: left; cursor: pointer; transition: border-color var(--transition-fast); }
