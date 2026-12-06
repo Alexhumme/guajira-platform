@@ -5,6 +5,7 @@ import { EntityModal } from './components/EntityModal'
 import { EntityTable } from './components/EntityTable'
 import { MonitoringView } from './components/MonitoringView'
 import { MemberDetail } from './components/MemberDetail'
+import { AdminProfile } from './components/AdminProfile'
 import { HeaderPanel } from './components/HeaderPanel'
 import { ListToolbar, type ViewMode } from './components/ListToolbar'
 import { Pagination } from './components/Pagination'
@@ -122,6 +123,7 @@ export default function App() {
   // Vistas de detalle escalables (comunidad / miembro)
   const [communityDetailId, setCommunityDetailId] = useState<string | null>(null)
   const [memberDetail, setMemberDetail] = useState<Record<string, unknown> | null>(null)
+  const [adminProfile, setAdminProfile] = useState<Record<string, unknown> | null>(null)
   // Clave de recarga de vistas de detalle: se incrementa tras cualquier cambio para forzar re-fetch.
   const [detailReloadKey, setDetailReloadKey] = useState(0)
   const bumpDetailReload = () => setDetailReloadKey((key) => key + 1)
@@ -680,10 +682,11 @@ export default function App() {
         sections={sections}
         sectionsByCategory={sectionsByCategory}
         activeSection={activeSection}
-        onSelect={setActiveSection}
+        onSelect={(key) => { setActiveSection(key); setAdminProfile(null); setCommunityDetailId(null); setMemberDetail(null) }}
         onLogout={handleLogout}
         user={authUser}
         recordsCount={sectionRows.length}
+        onViewProfile={() => { setAdminProfile({ id_admin: authUser?.id_admin, username: authUser?.username }); setCommunityDetailId(null); setMemberDetail(null) }}
       />
 
       <main className="main-panel">
@@ -733,7 +736,15 @@ export default function App() {
         {sectionError ? <p className="auth-error">No se pudo conectar con el backend: {sectionError}</p> : null}
 
         <div className="panel-content">
-          {communityDetailId ? (
+          {adminProfile ? (
+            <AdminProfile
+              admin={adminProfile}
+              onBack={() => setAdminProfile(null)}
+              onClose={() => setAdminProfile(null)}
+              onEdit={(admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection)}
+              onDelete={(admin) => { void handleDelete(admin, sections.find((item) => item.key === 'admins') ?? currentSection); setAdminProfile(null) }}
+            />
+          ) : communityDetailId ? (
             <MonitoringView
               rows={sectionRows}
               emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
@@ -801,7 +812,9 @@ export default function App() {
                       ? (row) => setCommunityDetailId(String(row.id_comunidad ?? ''))
                       : currentSection.key === 'miembros'
                         ? (row) => setMemberDetail(row)
-                        : currentSection.supportsCardView ? handleViewRecord : undefined
+                        : currentSection.key === 'admins'
+                          ? (row) => setAdminProfile(row)
+                          : currentSection.supportsCardView ? handleViewRecord : undefined
                   }
                   formatValue={formatValue}
                   resolveApiPath={resolveApiPath}

@@ -12,9 +12,11 @@ type SidebarProps = {
   user?: { username?: string; id_admin?: number }
   /** Número de registros de la sección activa (barra superior móvil). */
   recordsCount?: number
+  /** Abrir vista de perfil del administrador activo. */
+  onViewProfile?: () => void
 }
 
-export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect, onLogout, user, recordsCount }: SidebarProps) {
+export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect, onLogout, user, recordsCount, onViewProfile }: SidebarProps) {
   const [navOpen, setNavOpen] = useState(false)
 
   const userInitials = (user?.username ?? 'U')
@@ -65,7 +67,7 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
             </button>
           </div>
 
-          <div className="user-profile" onClick={onLogout} style={{ cursor: 'pointer' }}>
+          <div className="user-profile" onClick={onViewProfile} style={{ cursor: onViewProfile ? 'pointer' : 'default' }} title="Ver perfil">
             <div className="profile-info">
               <div className="profile-avatar">{userInitials}</div>
               <div>
