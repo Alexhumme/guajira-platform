@@ -63,11 +63,16 @@ export function EntityTable({
           {rows.length ? rows.map((row, index) => {
             const id = String(row[entityIdKey] ?? index)
             return (
-              <tr key={id} className={index % 2 === 0 ? 'even-row' : ''}>
+              <tr
+                key={id}
+                className={index % 2 === 0 ? 'even-row' : ''}
+                onClick={onView ? () => onView(row) : undefined}
+                style={onView ? { cursor: 'pointer' } : undefined}
+              >
                 {columns.map((column) => (
                   <td key={column.key}>{renderCell(column, row)}</td>
                 ))}
-                <td className="actions-cell">
+                <td className="actions-cell" onClick={(event) => event.stopPropagation()}>
                   <div className="row-actions">
                     {onView ? (
                       <ActionButton label="Ver" icon={Eye} onClick={() => onView(row)} />

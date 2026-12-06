@@ -44,6 +44,12 @@ type MonitoringViewProps = {
   onDelete?: (row: Record<string, unknown>) => void
   /** Recibe el criterio que falla; con contexto de la comunidad seleccionada. */
   onCriterion?: (key: string, context?: { comunidadId?: string; comunidadNombre?: string; row?: Record<string, unknown> }) => void
+  /** Abre directamente el detalle de esta comunidad. */
+  initialSelectedId?: string | number | null
+  /** Se llama al cerrar/volver del detalle. */
+  onClose?: () => void
+  /** Renderiza solo el detalle (sin grilla). */
+  detailOnly?: boolean
 }
 
 const MAX_MATURITY = 10
@@ -152,8 +158,11 @@ export function MonitoringView({
   onEdit,
   onDelete,
   onCriterion,
+  initialSelectedId = null,
+  onClose,
+  detailOnly = false,
 }: MonitoringViewProps) {
-  const [selectedId, setSelectedId] = useState<string | number | null>(null)
+  const [selectedId, setSelectedId] = useState<string | number | null>(initialSelectedId)
   const [detail, setDetail] = useState<MonitoringDetail | null>(null)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState<string | null>(null)
@@ -194,20 +203,25 @@ export function MonitoringView({
   function closeDetail() {
     setSelectedId(null)
     setMemberPage(1)
+    onClose?.()
   }
 
   return (
     <div className="monitoring-layout">
       {selectedId === null ? (
-        <div className="cards-grid">
-          {rows.length ? (
-            rows.map((row, index) => (
-              <MonitoringCard key={String(row.id_comunidad ?? index)} row={row} onSelect={setSelectedId} />
-            ))
-          ) : (
-            <div className="empty-state">{emptyMessage}</div>
-          )}
-        </div>
+        detailOnly ? (
+          <div className="empty-state">Selecciona una comunidad.</div>
+        ) : (
+          <div className="cards-grid">
+            {rows.length ? (
+              rows.map((row, index) => (
+                <MonitoringCard key={String(row.id_comunidad ?? index)} row={row} onSelect={setSelectedId} />
+              ))
+            ) : (
+              <div className="empty-state">{emptyMessage}</div>
+            )}
+          </div>
+        )
       ) : detailLoading ? (
         <div className="empty-state">
           <Loader2 className="spin" size={18} /> Cargando detalle…

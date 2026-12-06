@@ -4,6 +4,7 @@ import { AuthScreen } from './components/AuthScreen'
 import { EntityModal } from './components/EntityModal'
 import { EntityTable } from './components/EntityTable'
 import { MonitoringView } from './components/MonitoringView'
+import { MemberDetail } from './components/MemberDetail'
 import { HeaderPanel } from './components/HeaderPanel'
 import { ListToolbar, type ViewMode } from './components/ListToolbar'
 import { Pagination } from './components/Pagination'
@@ -38,7 +39,7 @@ function rowScore(row: Record<string, unknown>): number {
 }
 
 function rowName(row: Record<string, unknown>): string {
-  return String(row.nombre ?? row.name ?? row.title ?? '').toLowerCase()
+  return String(row.nombre ?? row.nombres ?? row.name ?? row.title ?? '').toLowerCase()
 }
 
 const NON_SORTABLE = new Set(['id', 'avatar_dir', 'media_dir', 'logo_dir', 'portada_dir'])
@@ -118,6 +119,9 @@ export default function App() {
   const [previewLoading, setPreviewLoading] = useState(false)
   const [page, setPage] = useState(1)
   const pageSize = 8
+  // Vistas de detalle escalables (comunidad / miembro)
+  const [communityDetailId, setCommunityDetailId] = useState<string | null>(null)
+  const [memberDetail, setMemberDetail] = useState<Record<string, unknown> | null>(null)
 
   async function handleLogin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -186,6 +190,12 @@ export default function App() {
     setFilterField('all')
     setFilterValue('all')
     setSort('name_asc')
+  }, [activeSection])
+
+  // Cerrar vistas de detalle al cambiar de sección
+  useEffect(() => {
+    setCommunityDetailId(null)
+    setMemberDetail(null)
   }, [activeSection])
 
   const sectionRows = rowsBySection[currentSection.key] ?? []
@@ -703,7 +713,29 @@ export default function App() {
         {sectionError ? <p className="auth-error">No se pudo conectar con el backend: {sectionError}</p> : null}
 
         <div className="panel-content">
-          {loading ? (
+          {communityDetailId ? (
+            <MonitoringView
+              rows={sectionRows}
+              emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
+              initialSelectedId={communityDetailId}
+              detailOnly
+              onClose={() => setCommunityDetailId(null)}
+              onView={handleViewMonitoringCommunity}
+              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
+              onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
+              onCriterion={handleCriterionAction}
+            />
+          ) : memberDetail ? (
+            <MemberDetail
+              member={memberDetail as Record<string, unknown> & { id_miembro: string | number }}
+              onClose={() => setMemberDetail(null)}
+              onBack={() => setMemberDetail(null)}
+              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'miembros') ?? currentSection)}
+              onDelete={(row) => { void handleDelete(row, sections.find((item) => item.key === 'miembros') ?? currentSection); setMemberDetail(null) }}
+              onCommunityClick={(id) => setCommunityDetailId(String(id))}
+              onContactCommunityClick={(id) => setCommunityDetailId(String(id))}
+            />
+          ) : loading ? (
             <div className="empty-state">
               <Loader2 className="spin" size={18} /> Cargando datos del panel…
             </div>
@@ -732,7 +764,13 @@ export default function App() {
                   currentSectionKey={currentSection.key}
                   onEdit={openEditModal}
                   onDelete={handleDelete}
-                  onView={currentSection.supportsCardView ? handleViewRecord : undefined}
+                  onView={
+                    currentSection.key === 'comunidades'
+                      ? (row) => setCommunityDetailId(String(row.id_comunidad ?? ''))
+                      : currentSection.key === 'miembros'
+                        ? (row) => setMemberDetail(row)
+                        : currentSection.supportsCardView ? handleViewRecord : undefined
+                  }
                   formatValue={formatValue}
                   resolveApiPath={resolveApiPath}
                 />
