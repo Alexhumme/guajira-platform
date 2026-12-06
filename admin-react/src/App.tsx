@@ -669,6 +669,7 @@ export default function App() {
         onUsernameChange={setUsername}
         onPasswordChange={setPassword}
         onSubmit={handleLogin}
+        onFillDemo={() => setLoginError('')}
       />
     )
   }

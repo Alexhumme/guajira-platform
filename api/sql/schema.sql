@@ -6,6 +6,11 @@ CREATE TABLE IF NOT EXISTS admin (
   username VARCHAR(100) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
   active TINYINT(1) NOT NULL DEFAULT 1,
+  -- Datos de perfil del administrador (para vista de perfil futura + recuperación de contraseña por correo)
+  correo VARCHAR(255) NULL,
+  nombres VARCHAR(150) NULL,
+  apellidos VARCHAR(150) NULL,
+  telefono VARCHAR(50) NULL,
   created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
