@@ -83,6 +83,8 @@ export type MonitoringDetailProps = {
   onView?: (row: Record<string, unknown>) => void
   /** Abre la vista detalle del miembro (`Ver ficha`). */
   onViewMember?: (row: Record<string, unknown>) => void
+  /** Click en asociación vinculada → vista detalle de asociación. */
+  onAssociationClick?: (associationId: string | number, associationName: string) => void
   onClose?: () => void
   /** Fila original para pasar en el contexto del criterio. */
   row?: Record<string, unknown>
@@ -91,7 +93,7 @@ export type MonitoringDetailProps = {
 }
 
 /** Panel de detalle de comunidad (propuesta "Ficha de Madurez Comunitaria"). */
-export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView, onClose, onViewMember, row, onExport }: MonitoringDetailProps) {
+export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView, onClose, onViewMember, onAssociationClick, row, onExport }: MonitoringDetailProps) {
   const profile = detail.profile
   const maturity = detail.maturity
   const score = Number(maturity.score ?? 0)
@@ -209,7 +211,7 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
                 <div key={String(asociacion.id)} className="monitoring-org-card">
                   <span className="monitoring-org-avatar amber">{asociacion.logo_dir ? <img src={resolveApiPath(asociacion.logo_dir)} alt={asociacion.nombre} /> : <Handshake size={14} />}</span>
                   <div className="min-w-0">
-                    <span className="monitoring-org-tag tag-assoc">Asociación vinculada</span>
+                    <button type="button" className="monitoring-org-tag tag-assoc monitoring-assoc-link" onClick={(e) => { e.stopPropagation(); onAssociationClick?.(asociacion.id, asociacion.nombre) }}>Asociación vinculada</button>
                     <h4 className="monitoring-org-name">{asociacion.nombre}</h4>
                     {asociacion.acronimo ? <p className="monitoring-org-meta">Sigla: {asociacion.acronimo}</p> : null}
                   </div>

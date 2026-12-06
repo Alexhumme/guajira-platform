@@ -6,6 +6,7 @@ import { EntityTable } from './components/EntityTable'
 import { MonitoringView } from './components/MonitoringView'
 import { MemberDetail } from './components/MemberDetail'
 import { AdminProfile } from './components/AdminProfile'
+import { AssociationDetail } from './components/AssociationDetail'
 import { HeaderPanel } from './components/HeaderPanel'
 import { ListToolbar, type ViewMode } from './components/ListToolbar'
 import { Pagination } from './components/Pagination'
@@ -124,6 +125,7 @@ export default function App() {
   const [communityDetailId, setCommunityDetailId] = useState<string | null>(null)
   const [memberDetail, setMemberDetail] = useState<Record<string, unknown> | null>(null)
   const [adminProfile, setAdminProfile] = useState<Record<string, unknown> | null>(null)
+  const [associationDetailId, setAssociationDetailId] = useState<string | null>(null)
   // Clave de recarga de vistas de detalle: se incrementa tras cualquier cambio para forzar re-fetch.
   const [detailReloadKey, setDetailReloadKey] = useState(0)
   const bumpDetailReload = () => setDetailReloadKey((key) => key + 1)
@@ -639,6 +641,14 @@ export default function App() {
   }
 
   /** Abre la comunidad en la plataforma pública. */
+  /** Abre la vista detalle de asociación. */
+  function openAssociationDetail(id: string | number, _name?: string) {
+    if (id === undefined || id === null || id === '') return
+    setAssociationDetailId(String(id))
+    setCommunityDetailId(null)
+    setMemberDetail(null)
+  }
+
   function handleViewMonitoringCommunity(row: Record<string, unknown>) {
     const nombre = String(row.nombre ?? '')
     const slug = nombre
@@ -705,7 +715,7 @@ export default function App() {
         sections={sections}
         sectionsByCategory={sectionsByCategory}
         activeSection={activeSection}
-        onSelect={(key) => { setActiveSection(key); setAdminProfile(null); setCommunityDetailId(null); setMemberDetail(null) }}
+        onSelect={(key) => { setActiveSection(key); setAdminProfile(null); setCommunityDetailId(null); setMemberDetail(null); setAssociationDetailId(null) }}
         onLogout={handleLogout}
         user={authUser}
         recordsCount={sectionRows.length}
@@ -759,7 +769,23 @@ export default function App() {
         {sectionError ? <p className="auth-error">No se pudo conectar con el backend: {sectionError}</p> : null}
 
         <div className="panel-content">
-          {adminProfile ? (
+          {associationDetailId ? (
+            <AssociationDetail
+              association={{ id_asociacion: associationDetailId }}
+              onBack={() => setAssociationDetailId(null)}
+              onClose={() => setAssociationDetailId(null)}
+              onEdit={(association) => { setAssociationDetailId(null); openEditModal(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection) }}
+              onDelete={(association) => { void handleDelete(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection); setAssociationDetailId(null) }}
+              onCommunityClick={(communityId) => { setAssociationDetailId(null); setActiveSection('comunidades'); setCommunityDetailId(String(communityId)) }}
+              onMemberClick={(memberId) => {
+                setAssociationDetailId(null); setActiveSection('miembros')
+                void readJson<Record<string, unknown>[]>('/api/miembros').then((list) => {
+                  const found = Array.isArray(list) ? list.find((m) => String(m.id_miembro ?? m.id ?? '') === String(memberId)) : undefined
+                  setMemberDetail(found ?? { id_miembro: memberId })
+                }).catch(() => setMemberDetail({ id_miembro: memberId }))
+              }}
+            />
+          ) : adminProfile ? (
             <AdminProfile
               admin={adminProfile}
               onBack={() => setAdminProfile(null)}
@@ -783,6 +809,7 @@ export default function App() {
               onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onCriterion={handleCriterionAction}
               onViewMember={(row) => setMemberDetail(row)}
+              onAssociationClick={openAssociationDetail}
               refreshKey={detailReloadKey}
             />
           ) : memberDetail ? (
@@ -803,6 +830,7 @@ export default function App() {
               onProductDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
               onAddProduct={() => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } })}
               refreshKey={detailReloadKey}
+              onAssociationClick={openAssociationDetail}
             />
           ) : loading ? (
             <div className="empty-state">
@@ -817,6 +845,7 @@ export default function App() {
               onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
               onCriterion={handleCriterionAction}
               onViewMember={(row) => setMemberDetail(row)}
+              onAssociationClick={openAssociationDetail}
             />
           ) : (
             <>
@@ -841,7 +870,9 @@ export default function App() {
                         ? (row) => setMemberDetail(row)
                         : currentSection.key === 'admins'
                           ? (row) => setAdminProfile(row)
-                          : currentSection.supportsCardView ? handleViewRecord : undefined
+                          : currentSection.key === 'asociaciones'
+                            ? (row) => setAssociationDetailId(String(row.id_asociacion ?? ''))
+                            : currentSection.supportsCardView ? handleViewRecord : undefined
                   }
                   formatValue={formatValue}
                   resolveApiPath={resolveApiPath}

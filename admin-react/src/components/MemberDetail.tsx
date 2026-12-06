@@ -60,12 +60,14 @@ type MemberDetailProps = {
   onAddProduct?: () => void
   /** Clave de recarga: al cambiar, re-carga posts/productos/asociaciones. */
   refreshKey?: number | string
+  /** Click en asociación (tarjeta representante) → vista detalle de asociación. */
+  onAssociationClick?: (associationId: string | number, associationName: string) => void
 }
 
 /** Vista de detalle de miembro (rediseño): hero + tabs Datos / Posts / Productos. */
 export function MemberDetail({
   member, onClose, onBack, onEdit, onDelete, onCommunityClick, onContactCommunityClick,
-  onPostView, onPostEdit, onPostDelete, onAddPost, onProductView, onProductEdit, onProductDelete, onAddProduct, refreshKey,
+  onPostView, onPostEdit, onPostDelete, onAddPost, onProductView, onProductEdit, onProductDelete, onAddProduct, refreshKey, onAssociationClick,
 }: MemberDetailProps) {
   const memberId = String(member.id_miembro)
   const [activeTab, setActiveTab] = useState<'datos' | 'posts' | 'productos'>('datos')
@@ -202,6 +204,7 @@ export function MemberDetail({
           cedula, genero, birth, communityName, communityMunicipio, communityId, phone, email, registrado, isRepresentante, representantes, name,
           postsCount: posts.length, productosCount: productos.length,
           onCommunityClick: () => goCommunity(onContactCommunityClick ?? onCommunityClick),
+          onAssociationClick,
           onTabChange: setActiveTab,
         }) : null}
 
@@ -228,6 +231,7 @@ type DatosProps = {
   isRepresentante: boolean; representantes: Representante[]; name: string
   postsCount: number; productosCount: number
   onCommunityClick: () => void
+  onAssociationClick?: (associationId: string | number, associationName: string) => void
   onTabChange: (tab: 'datos' | 'posts' | 'productos') => void
 }
 
@@ -282,7 +286,7 @@ function renderDatos(p: DatosProps) {
           {p.isRepresentante ? (
             <div className="representante-list-detailed">
               {p.representantes.map((rep) => (
-                <div key={rep.id_miembro_representante} className="representante-assoc">
+                <div key={rep.id_miembro_representante} className="representante-assoc" onClick={() => p.onAssociationClick?.(rep.id_asociacion, rep.asociacion_nombre ?? '')} style={{ cursor: p.onAssociationClick ? 'pointer' : undefined }}>
                   {rep.logo_dir ? <img className="representante-logo" src={resolveApiPath(rep.logo_dir)} alt={rep.asociacion_nombre ?? 'Asociación'} /> : <span className="representante-logo placeholder"><Handshake size={14} /></span>}
                   <div className="representante-assoc-info">
                     <span className="representante-position">Representante</span>

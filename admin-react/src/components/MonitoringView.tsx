@@ -236,6 +236,7 @@ export function MonitoringView({
               onView={onView}
               onClose={closeDetail}
               onViewMember={onViewMember}
+              onAssociationClick={onAssociationClick}
             />
         ) : null}
     </div>
