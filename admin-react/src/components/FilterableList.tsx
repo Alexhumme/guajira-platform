@@ -11,10 +11,13 @@ type FilterableListProps = {
   subtitle?: string
   renderItem: (row: Record<string, unknown>, index: number) => ReactNode
   emptyMessage?: string
+  /** Botón "Agregar nuevo" en la toolbar. */
+  canAdd?: boolean
+  onAdd?: () => void
 }
 
 /** Lista reutilizable con búsqueda + filtro por columna + ordenanza. */
-export function FilterableList({ rows, columns = [], sectionKey, title = '', subtitle = '', renderItem, emptyMessage = 'No hay registros.' }: FilterableListProps) {
+export function FilterableList({ rows, columns = [], sectionKey, title = '', subtitle = '', renderItem, emptyMessage = 'No hay registros.', canAdd = false, onAdd }: FilterableListProps) {
   const [query, setQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [filterField, setFilterField] = useState('all')
@@ -38,7 +41,8 @@ export function FilterableList({ rows, columns = [], sectionKey, title = '', sub
         subtitle={subtitle}
         query={query}
         onQueryChange={setQuery}
-        canAdd={false}
+        canAdd={canAdd}
+        onAdd={onAdd}
         showFilters
         columns={columns}
         sectionKey={sectionKey}

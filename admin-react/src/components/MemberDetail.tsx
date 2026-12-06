@@ -48,10 +48,23 @@ type MemberDetailProps = {
   onCommunityClick?: (communityId: string | number, communityName: string) => void
   /** Al hacer click en la comunidad de la tarjeta de contacto → abre el detalle de la comunidad. */
   onContactCommunityClick?: (communityId: string | number, communityName: string) => void
+  /** Posts tab card actions + add. */
+  onPostView?: (row: Record<string, unknown>) => void
+  onPostEdit?: (row: Record<string, unknown>) => void
+  onPostDelete?: (row: Record<string, unknown>) => void
+  onAddPost?: () => void
+  /** Productos tab card actions + add. */
+  onProductView?: (row: Record<string, unknown>) => void
+  onProductEdit?: (row: Record<string, unknown>) => void
+  onProductDelete?: (row: Record<string, unknown>) => void
+  onAddProduct?: () => void
 }
 
 /** Vista de detalle de miembro (rediseño): hero + tabs Datos / Posts / Productos. */
-export function MemberDetail({ member, onClose, onBack, onEdit, onDelete, onCommunityClick, onContactCommunityClick }: MemberDetailProps) {
+export function MemberDetail({
+  member, onClose, onBack, onEdit, onDelete, onCommunityClick, onContactCommunityClick,
+  onPostView, onPostEdit, onPostDelete, onAddPost, onProductView, onProductEdit, onProductDelete, onAddProduct,
+}: MemberDetailProps) {
   const memberId = String(member.id_miembro)
   const [activeTab, setActiveTab] = useState<'datos' | 'posts' | 'productos'>('datos')
   const [posts, setPosts] = useState<Record<string, unknown>[]>([])
@@ -190,8 +203,18 @@ export function MemberDetail({ member, onClose, onBack, onEdit, onDelete, onComm
           onTabChange: setActiveTab,
         }) : null}
 
-        {activeTab === 'posts' ? renderPosts(posts, loading, name) : null}
-        {activeTab === 'productos' ? renderProductos(productos, loading) : null}
+        {activeTab === 'posts' ? renderPosts(posts, loading, name, {
+        onView: (row) => onPostView?.(row),
+        onEdit: (row) => onPostEdit?.(row),
+        onDelete: (row) => onPostDelete?.(row),
+        onAdd: onAddPost,
+      }) : null}
+        {activeTab === 'productos' ? renderProductos(productos, loading, {
+        onView: (row) => onProductView?.(row),
+        onEdit: (row) => onProductEdit?.(row),
+        onDelete: (row) => onProductDelete?.(row),
+        onAdd: onAddProduct,
+      }) : null}
       </div>
     </div>
   )
@@ -290,7 +313,12 @@ function renderDatos(p: DatosProps) {
   )
 }
 
-function renderPosts(posts: Record<string, unknown>[], loading: boolean, name: string) {
+function renderPosts(
+  posts: Record<string, unknown>[],
+  loading: boolean,
+  name: string,
+  handlers: { onView: (row: Record<string, unknown>) => void; onEdit: (row: Record<string, unknown>) => void; onDelete: (row: Record<string, unknown>) => void; onAdd?: () => void },
+) {
   if (loading) return <div className="empty-state">Cargando posts…</div>
   return (
     <FilterableList
@@ -300,14 +328,26 @@ function renderPosts(posts: Record<string, unknown>[], loading: boolean, name: s
       title="Posts"
       subtitle={`Posts publicados por ${name}.`}
       emptyMessage={`${name} aún no ha creado publicaciones.`}
+      canAdd={Boolean(handlers.onAdd)}
+      onAdd={handlers.onAdd}
       renderItem={(post, i) => (
-        <PostCard key={String(post.id_post ?? i)} post={post} onView={() => {}} onEdit={() => {}} onDelete={() => {}} />
+        <PostCard
+          key={String(post.id_post ?? i)}
+          post={post}
+          onView={() => handlers.onView(post)}
+          onEdit={() => handlers.onEdit(post)}
+          onDelete={() => handlers.onDelete(post)}
+        />
       )}
     />
   )
 }
 
-function renderProductos(productos: Record<string, unknown>[], loading: boolean) {
+function renderProductos(
+  productos: Record<string, unknown>[],
+  loading: boolean,
+  handlers: { onView: (row: Record<string, unknown>) => void; onEdit: (row: Record<string, unknown>) => void; onDelete: (row: Record<string, unknown>) => void; onAdd?: () => void },
+) {
   if (loading) return <div className="empty-state">Cargando productos…</div>
   return (
     <FilterableList
@@ -317,8 +357,16 @@ function renderProductos(productos: Record<string, unknown>[], loading: boolean)
       title="Productos"
       subtitle="Productos del miembro."
       emptyMessage="Este miembro no tiene productos."
+      canAdd={Boolean(handlers.onAdd)}
+      onAdd={handlers.onAdd}
       renderItem={(producto, i) => (
-        <ProductCard key={String(producto.id_producto ?? i)} product={producto} onView={() => {}} onEdit={() => {}} onDelete={() => {}} />
+        <ProductCard
+          key={String(producto.id_producto ?? i)}
+          product={producto}
+          onView={() => handlers.onView(producto)}
+          onEdit={() => handlers.onEdit(producto)}
+          onDelete={() => handlers.onDelete(producto)}
+        />
       )}
     />
   )

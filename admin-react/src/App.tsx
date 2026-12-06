@@ -369,14 +369,14 @@ export default function App() {
     }
   }
 
-  async function handleViewRecord(row: Record<string, unknown>) {
-    const id = String(row[currentSection.entityIdKey] ?? '')
+  async function handleViewRecord(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
+    const id = String(row[section.entityIdKey] ?? '')
     if (!id) return
 
     setPreviewLoading(true)
     try {
       const data = await readJson<Array<{ media_dir?: string }>>(
-        `${currentSection.endpoint}/${id}/media`
+        `${section.endpoint}/${id}/media`
       )
       let items = Array.isArray(data)
         ? data.map((item) => String(item.media_dir ?? '')).filter(Boolean)
@@ -735,6 +735,14 @@ export default function App() {
               onDelete={(row) => { void handleDelete(row, sections.find((item) => item.key === 'miembros') ?? currentSection); setMemberDetail(null) }}
               onCommunityClick={(id) => setCommunityDetailId(String(id))}
               onContactCommunityClick={(id) => setCommunityDetailId(String(id))}
+              onPostView={(row) => { void handleViewRecord(row, sections.find((item) => item.key === 'posts') ?? currentSection) }}
+              onPostEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'posts') ?? currentSection)}
+              onPostDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'posts') ?? currentSection)}
+              onAddPost={() => openCreateModalFor(sections.find((item) => item.key === 'posts') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro, id_comunidad: memberDetail?.id_comunidad } })}
+              onProductView={(row) => { void handleViewRecord(row, sections.find((item) => item.key === 'productos') ?? currentSection) }}
+              onProductEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
+              onProductDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
+              onAddProduct={() => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } })}
             />
           ) : loading ? (
             <div className="empty-state">
