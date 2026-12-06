@@ -361,6 +361,29 @@ export default function App() {
     }
   }
 
+  /** `Suspender` / activar administrador (PUT /api/admins/:id). */
+  async function handleToggleAdminActive(admin: Record<string, unknown>, active: boolean) {
+    const id = admin.id_admin
+    if (id === undefined || id === null || id === '') return
+    const adminsSection = sections.find((item) => item.key === 'admins')
+    try {
+      await updateRecord(`/api/admins/${id}`, {
+        username: admin.username ?? '',
+        nombres: admin.nombres ?? null,
+        apellidos: admin.apellidos ?? null,
+        correo: admin.correo ?? null,
+        telefono: admin.telefono ?? null,
+        active,
+      })
+      const list = await readJson<Record<string, unknown>[]>(adminsSection?.endpoint ?? '/api/admins')
+      setRowsBySection((current) => ({ ...current, admins: Array.isArray(list) ? list : [] }))
+      setAdminProfile((current) => (current ? { ...current, active } : current))
+      bumpDetailReload()
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'No se pudo cambiar el estado')
+    }
+  }
+
   async function handleDelete(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
     const id = row[section.entityIdKey]
     if (!id || !window.confirm('¿Deseas eliminar este registro?')) return
@@ -743,6 +766,10 @@ export default function App() {
               onClose={() => setAdminProfile(null)}
               onEdit={(admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection)}
               onDelete={(admin) => { void handleDelete(admin, sections.find((item) => item.key === 'admins') ?? currentSection); setAdminProfile(null) }}
+              onResetPassword={(admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection)}
+              onToggleActive={(admin, active) => { void handleToggleAdminActive(admin, active) }}
+              adminsTotal={(rowsBySection.admins ?? []).filter((a) => Boolean(a.active === true || a.active === 1 || String(a.active) === '1')).length}
+              onOpenDirectory={() => setAdminProfile(null)}
             />
           ) : communityDetailId ? (
             <MonitoringView
