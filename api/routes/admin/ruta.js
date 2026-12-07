@@ -22,6 +22,19 @@ function sanitizeFileName(name) {
     .toLowerCase();
 }
 
+router.get('/uploads', async (req, res, next) => {
+  try {
+    ensureUploadsDir();
+    const entries = fs.readdirSync(uploadsDir, { withFileTypes: true })
+      .filter((entry) => entry.isFile())
+      .map((entry) => `/uploads/rutas/${entry.name}`)
+      .sort();
+    res.json(entries);
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/upload', async (req, res, next) => {
   try {
     const { fileData, fileName, media_dir = null } = req.body || {};

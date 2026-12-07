@@ -209,6 +209,8 @@ export const sections: SectionDefinition[] = [
       { key: 'distancia', label: 'Distancia', type: 'text' },
       { key: 'dificultad', label: 'Dificultad', type: 'text' },
       { key: 'tipo_experiencia', label: 'Tipo de experiencia', type: 'text' },
+      { key: 'portada_dir', label: 'Portada', type: 'media', allowUpload: true, allowUrl: true, allowExisting: true, uploadEndpoint: '/api/rutas/upload', existingSource: '/api/rutas/uploads' },
+      { key: 'recursos', label: 'Fotos / recursos', type: 'media', nestedEndpoint: '/api/rutas', nestedCollectionKey: 'media', nestedListKey: 'id_ruta_media', allowUpload: true, allowUrl: true, allowExisting: true, existingSource: '/api/rutas/uploads' },
       { key: 'visibilidad', label: 'Visible', type: 'checkbox', defaultValue: true },
       { key: 'fecha_registro', label: 'Fecha de registro', type: 'date' },
     ],
