@@ -364,6 +364,32 @@ export default function App() {
   }
 
   /** `Suspender` / activar administrador (PUT /api/admins/:id). */
+  /** Publicar / ocultar asociación (PUT /api/asociaciones/:id visibilidad). */
+  async function handleToggleAssociationVisibility(association: Record<string, unknown>, visible: boolean) {
+    const id = association.id_asociacion
+    if (id === undefined || id === null || id === '') return
+    const asociacionesSection = sections.find((item) => item.key === 'asociaciones')
+    try {
+      await updateRecord(`/api/asociaciones/${id}`, {
+        nombre: association.nombre ?? '',
+        acronimo: association.acronimo ?? null,
+        telefono: association.telefono ?? null,
+        correo: association.correo ?? null,
+        logo_dir: association.logo_dir ?? null,
+        descripcion: association.descripcion ?? null,
+        nombre_representante_sena: association.nombre_representante_sena ?? null,
+        telefono_representante_sena: association.telefono_representante_sena ?? null,
+        correo_representante_sena: association.correo_representante_sena ?? null,
+        visibilidad: visible ? 1 : 0,
+      })
+      const list = await readJson<Record<string, unknown>[]>(asociacionesSection?.endpoint ?? '/api/asociaciones')
+      setRowsBySection((current) => ({ ...current, asociaciones: Array.isArray(list) ? list : [] }))
+      bumpDetailReload()
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'No se pudo cambiar la visibilidad')
+    }
+  }
+
   async function handleToggleAdminActive(admin: Record<string, unknown>, active: boolean) {
     const id = admin.id_admin
     if (id === undefined || id === null || id === '') return
@@ -776,6 +802,7 @@ export default function App() {
               onClose={() => setAssociationDetailId(null)}
               onEdit={(association) => { setAssociationDetailId(null); openEditModal(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection) }}
               onDelete={(association) => { void handleDelete(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection); setAssociationDetailId(null) }}
+              onToggleVisibility={(association, visible) => { void handleToggleAssociationVisibility(association, visible) }}
               onCommunityClick={(communityId) => { setAssociationDetailId(null); setActiveSection('comunidades'); setCommunityDetailId(String(communityId)) }}
               onMemberClick={(memberId) => {
                 setAssociationDetailId(null); setActiveSection('miembros')
