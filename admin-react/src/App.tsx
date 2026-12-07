@@ -20,7 +20,7 @@ import { useAuthState, useSectionData } from './lib/hooks'
 import { downloadTextFile, toCsv } from './lib/csv'
 import { downloadImportTemplate, readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
-import { sections, sectionsByCategory } from './lib/sections'
+import { sections, sectionsByCategory, comunidadesSection } from './lib/sections'
 import type { FormField, SectionDefinition, SectionKey } from './types'
 
 /** Una fila se considera visible salvo que `visibilidad` sea 0/false. */
@@ -593,7 +593,7 @@ export default function App() {
   function handleCriterionAction(key: string, context?: { comunidadId?: string; comunidadNombre?: string; row?: Record<string, unknown> }) {
     const comunidadId = context?.comunidadId
     const comunidadRow = context?.row ?? (rowsBySection.monitoring ?? []).find((row) => String(row.id_comunidad ?? '') === String(comunidadId)) ?? {}
-    const comunidad = sections.find((item) => item.key === 'comunidades') ?? currentSection
+    const comunidad = comunidadesSection
     const miembrosSection = sections.find((item) => item.key === 'miembros') ?? comunidad
     const postsSection = sections.find((item) => item.key === 'posts') ?? comunidad
     const productosSection = sections.find((item) => item.key === 'productos') ?? comunidad
@@ -764,7 +764,7 @@ export default function App() {
             subtitle="Datos en vivo desde las rutas del backend."
             query={query}
             onQueryChange={setQuery}
-            onAdd={currentSection.canMutate !== false ? openCreateModal : undefined}
+            onAdd={currentSection.canMutate !== false ? () => openCreateModalFor(comunidadesSection) : undefined}
             canAdd={currentSection.canMutate !== false}
             showViewToggle={Boolean(currentSection.supportsCardView)}
             viewMode={viewMode}
@@ -803,7 +803,7 @@ export default function App() {
               onEdit={(association) => { setAssociationDetailId(null); openEditModal(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection) }}
               onDelete={(association) => { void handleDelete(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection); setAssociationDetailId(null) }}
               onToggleVisibility={(association, visible) => { void handleToggleAssociationVisibility(association, visible) }}
-              onCommunityClick={(communityId) => { setAssociationDetailId(null); setActiveSection('comunidades'); setCommunityDetailId(String(communityId)) }}
+              onCommunityClick={(communityId) => { setAssociationDetailId(null); setActiveSection('monitoring'); setCommunityDetailId(String(communityId)) }}
               onMemberClick={(memberId) => {
                 setAssociationDetailId(null); setActiveSection('miembros')
                 void readJson<Record<string, unknown>[]>('/api/miembros').then((list) => {
@@ -832,8 +832,8 @@ export default function App() {
               detailOnly
               onClose={() => setCommunityDetailId(null)}
               onView={handleViewMonitoringCommunity}
-              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
-              onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
+              onEdit={(row) => openEditModal(row, comunidadesSection)}
+              onDelete={(row) => handleDelete(row, comunidadesSection)}
               onCriterion={handleCriterionAction}
               onViewMember={(row) => setMemberDetail(row)}
               onAssociationClick={openAssociationDetail}
@@ -864,16 +864,33 @@ export default function App() {
               <Loader2 className="spin" size={18} /> Cargando datos del panel…
             </div>
           ) : currentSection.key === 'monitoring' ? (
-            <MonitoringView
-              rows={visibleRows}
-              emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
-              onView={handleViewMonitoringCommunity}
-              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
-              onDelete={(row) => handleDelete(row, sections.find((item) => item.key === 'comunidades') ?? currentSection)}
-              onCriterion={handleCriterionAction}
-              onViewMember={(row) => setMemberDetail(row)}
-              onAssociationClick={openAssociationDetail}
-            />
+            viewMode === 'cards' ? (
+              <MonitoringView
+                rows={visibleRows}
+                emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
+                onView={handleViewMonitoringCommunity}
+                onEdit={(row) => openEditModal(row, comunidadesSection)}
+                onDelete={(row) => handleDelete(row, comunidadesSection)}
+                onCriterion={handleCriterionAction}
+                onViewMember={(row) => setMemberDetail(row)}
+                onAssociationClick={openAssociationDetail}
+              />
+            ) : (
+              <>
+                <EntityTable
+                  rows={visibleRows}
+                  columns={currentSection.columns}
+                  entityIdKey={currentSection.entityIdKey}
+                  currentSectionKey={currentSection.key}
+                  onEdit={(row) => openEditModal(row, comunidadesSection)}
+                  onDelete={(row) => handleDelete(row, comunidadesSection)}
+                  onView={(row) => setCommunityDetailId(String(row.id_comunidad ?? ''))}
+                  formatValue={formatValue}
+                  resolveApiPath={resolveApiPath}
+                />
+                <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
+              </>
+            )
           ) : (
             <>
               {viewMode === 'cards' && currentSection.supportsCardView ? (

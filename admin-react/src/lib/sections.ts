@@ -25,28 +25,8 @@ export const CATEGORY_LABELS: Record<SectionCategory, { label: string; icon: Luc
 }
 
 // Configuración central de las secciones del panel
-export const sections: SectionDefinition[] = [
-  // ---------- GESTIÓN ----------
-  {
-    key: 'monitoring',
-    label: 'Monitoreo',
-    endpoint: '/api/monitoring/comunidades',
-    description: 'Madurez de marca y perfil comunitario.',
-    icon: LayoutGrid,
-    category: 'gestion',
-    entityIdKey: 'id_comunidad',
-    supportsCardView: false,
-    columns: [
-      { key: 'nombre', label: 'Comunidad' },
-      { key: 'municipio', label: 'Municipio' },
-      { key: 'departamento', label: 'Departamento' },
-      { key: 'maturity_score', label: 'Madurez' },
-    ],
-    formFields: [],
-    canMutate: false,
-    emptyMessage: 'No hay comunidades para monitorear.',
-  },
-  {
+/** Sección comunidades (editar/crear comunidad; reutilizada por Monitoreo y navegación interna). */
+export const comunidadesSection: SectionDefinition = {
     key: 'comunidades',
     label: 'Comunidades',
     endpoint: '/api/comunidades',
@@ -76,6 +56,27 @@ export const sections: SectionDefinition[] = [
         { key: 'link', label: 'Enlace', type: 'text' },
       ], existingSource: '/api/comunidades/{id_comunidad}/redes' },
     ],
+}
+
+export const sections: SectionDefinition[] = [
+  // ---------- GESTIÓN ----------
+  {
+    key: 'monitoring',
+    label: 'Comunidades',
+    endpoint: '/api/monitoring/comunidades',
+    description: 'Madurez de marca y perfil comunitario.',
+    icon: Building2,
+    category: 'gestion',
+    entityIdKey: 'id_comunidad',
+    supportsCardView: true,
+    columns: [
+      { key: 'nombre', label: 'Comunidad' },
+      { key: 'municipio', label: 'Municipio' },
+      { key: 'departamento', label: 'Departamento' },
+      { key: 'maturity_score', label: 'Madurez' },
+    ],
+    formFields: [],
+    emptyMessage: 'No hay comunidades para monitorear.',
   },
   {
     key: 'asociaciones',
