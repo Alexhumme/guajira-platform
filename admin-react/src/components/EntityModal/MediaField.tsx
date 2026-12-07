@@ -19,6 +19,8 @@ type MediaFieldProps = {
   onRemoveNestedItem: (item: NestedItem) => void
   onOpenAssetPicker: () => void
   onAssetSelect: (asset: { id: string; name: string; path: string }) => void
+  /** Discard / clear the currently added resource. */
+  onClear?: () => void
 }
 
 export function MediaField({
@@ -38,6 +40,7 @@ export function MediaField({
   onRemoveNestedItem,
   onOpenAssetPicker,
   onAssetSelect,
+  onClear,
 }: MediaFieldProps) {
   const allowUrl = field.allowUrl ?? false
   const allowExisting = field.allowExisting ?? false
@@ -100,6 +103,12 @@ export function MediaField({
       <button type="button" className="btn btn-secondary" onClick={onAddMedia}>
         Agregar recurso
       </button>
+
+      {isDirect && onClear && previewValue ? (
+        <button type="button" className="btn btn-ghost btn-sm media-clear" onClick={onClear}>
+          Descartar recurso
+        </button>
+      ) : null}
 
       {isDirect ? (
         <div className="direct-resource-preview">

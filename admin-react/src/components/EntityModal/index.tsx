@@ -205,6 +205,17 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
     }
   }
 
+  /** Discard the currently added resource for a (non-nested) media field. */
+  function handleClearMedia(field: FormField) {
+    const key = field.key
+    setValues((current) => ({ ...current, [key]: '' }))
+    setDirectMediaDataByField((current) => ({ ...current, [key]: {} }))
+    setSelectedExistingByField((current) => ({ ...current, [key]: '' }))
+    setMediaUrlByField((current) => ({ ...current, [key]: '' }))
+    const fileInput = fileInputRefs.current[key]
+    if (fileInput) fileInput.value = ''
+  }
+
   async function handleAddMedia(field: FormField) {
     const currentMode = mediaModeByField[field.key] ?? 'file'
     const currentValueRaw = typeof values[field.key] === 'string' ? (values[field.key] as string) : ''
@@ -439,6 +450,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
                     onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
                     onOpenAssetPicker={() => openAssetPicker(field)}
                     onAssetSelect={handleAssetSelect}
+                    onClear={() => handleClearMedia(field)}
                   />
                 )
               }
