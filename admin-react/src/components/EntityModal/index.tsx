@@ -216,14 +216,14 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
     if (fileInput) fileInput.value = ''
   }
 
-  async function handleAddMedia(field: FormField) {
-    const currentMode = mediaModeByField[field.key] ?? 'file'
+  async function handleAddMedia(field: FormField, options?: { mode?: 'file' | 'url' | 'existing'; value?: string; file?: File }) {
+    const currentMode = options?.mode ?? mediaModeByField[field.key] ?? 'file'
     const currentValueRaw = typeof values[field.key] === 'string' ? (values[field.key] as string) : ''
     const currentValue = currentValueRaw.startsWith('data:') ? '' : currentValueRaw
-    const existingValue = selectedExistingByField[field.key] || currentValue
-    const urlValue = mediaUrlByField[field.key]
+    const existingValue = options?.value || selectedExistingByField[field.key] || currentValue
+    const urlValue = options?.value ?? mediaUrlByField[field.key]
     const fileInput = fileInputRefs.current[field.key]
-    const file = fileInput?.files?.[0]
+    const file = options?.file ?? fileInput?.files?.[0]
 
     let mediaDir: string | undefined
     let fileData: string | undefined
@@ -237,7 +237,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
     }
 
     if (currentMode === 'url' && urlValue) {
-      mediaDir = urlValue.trim()
+      mediaDir = String(urlValue).trim()
     }
 
     if (currentMode === 'existing' && existingValue) {
@@ -446,7 +446,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
                     onModeChange={(nextMode) => setMediaModeByField((current) => ({ ...current, [field.key]: nextMode }))}
                     onMediaUrlChange={(nextUrl) => setMediaUrlByField((current) => ({ ...current, [field.key]: nextUrl }))}
                     onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
-                    onAddMedia={() => void handleAddMedia(field)}
+                    onAddMedia={(options) => void handleAddMedia(field, options)}
                     onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
                     onOpenAssetPicker={() => openAssetPicker(field)}
                     onAssetSelect={handleAssetSelect}
