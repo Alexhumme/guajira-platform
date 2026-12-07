@@ -5,7 +5,9 @@ export async function getComunidades(): Promise<Comunidad[]> {
   const comunidades = await safeFetchApi<Comunidad[]>('/web-client/comunidades', [])
   const comunidadesWithImages = comunidades.map((comunidad) => ({
     ...comunidad,
-    galeria: comunidad.galeria.map((imagen) => resolveApiAssetUrl(imagen))
+    logo: comunidad.logo ? resolveApiAssetUrl(comunidad.logo) : comunidad.logo,
+    portada: comunidad.portada ? resolveApiAssetUrl(comunidad.portada) : comunidad.portada,
+    galeria: (comunidad.galeria ?? []).map((imagen) => resolveApiAssetUrl(imagen))
   }))
   return comunidadesWithImages
 }
