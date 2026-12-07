@@ -62,7 +62,7 @@ export function ListToolbar({
   onAdd,
   canAdd = true,
   showViewToggle = false,
-  viewMode = 'table',
+  viewMode = 'cards',
   onViewModeChange,
   onExport,
   onImportFile,
@@ -117,8 +117,8 @@ export function ListToolbar({
         <div className="toolbar-actions">
           {showViewToggle && onViewModeChange ? (
             <div className="view-toggle" role="group" aria-label="Modo de visualización">
-              <ActionButton label="Ver como tabla" icon={Table} active={viewMode === 'table'} tooltipBelow onClick={() => onViewModeChange('table')} />
               <ActionButton label="Ver como tarjetas" icon={LayoutGrid} active={viewMode === 'cards'} tooltipBelow onClick={() => onViewModeChange('cards')} />
+              <ActionButton label="Ver como tabla" icon={Table} active={viewMode === 'table'} tooltipBelow onClick={() => onViewModeChange('table')} />
             </div>
           ) : null}
           {onExport ? (

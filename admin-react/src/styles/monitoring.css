@@ -328,6 +328,9 @@
 }
 .monitoring-card-municipio span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+.monitoring-card-members { margin: 2px 0 0; font-size: 0.75rem; color: var(--color-muted-foreground); display: flex; align-items: center; gap: 4px; }
+.monitoring-card-members span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 /* Cuerpo */
 .monitoring-card-body {
   border-radius: var(--radius-md);

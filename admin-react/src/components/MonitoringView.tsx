@@ -106,6 +106,7 @@ function MonitoringCard({ row, onSelect }: { row: Record<string, unknown>; onSel
   const initials = String(row.nombre ?? '').trim().charAt(0).toUpperCase() || 'C'
   const municipio = String(row.municipio ?? '')
   const visibilidad = Number(row.visibilidad ?? 1) > 0
+  const miembros = Number(row.miembro_count ?? 0) || 0
 
   return (
     <article
@@ -121,6 +122,7 @@ function MonitoringCard({ row, onSelect }: { row: Record<string, unknown>; onSel
         <div className="monitoring-card-meta">
           <h4 className="monitoring-card-name">{String(row.nombre ?? '')}</h4>
           <p className="monitoring-card-municipio"><MapPin size={12} /> <span>{municipio}</span></p>
+          <p className="monitoring-card-members"><Users size={12} /> <span>{miembros} {miembros === 1 ? 'miembro' : 'miembros'}</span></p>
         </div>
         <span className="monitoring-card-logo" aria-label="Logo de la comunidad">
           {logo ? <img src={resolveApiPath(logo)} alt={`Logo de ${String(row.nombre ?? '')}`} /> : <span>{initials}</span>}
