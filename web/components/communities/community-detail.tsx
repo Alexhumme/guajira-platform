@@ -26,7 +26,7 @@ import { getMunicipio, Miembro, type Comunidad } from "@/lib/data"
 import { useProductos } from "@/hooks/useProductos"
 import { usePublicaciones } from "@/hooks/usePublicaciones"
 import { useLideres } from "@/hooks/useLideres"
-//import { useAsociaciones } from "@/hooks/useAsociaciones"
+import { useAsociaciones } from "@/hooks/useAsociaciones"
 
 
 // ============================================================
@@ -65,9 +65,18 @@ export function CommunityDetail({
   } = useLideres(comunidad.id);
 
   const {
-    asociaciones,
+    asociaciones: todasAsociaciones,
     isLoading: asociacionesLoading,
-  } = {asociaciones:[],isLoading:false};//useAsociaciones(comunidad.id)
+  } = useAsociaciones()
+
+  // Asociaciones vinculadas a ESTA comunidad.
+  const asociaciones = useMemo(
+    () =>
+      todasAsociaciones.filter((asociacion) =>
+        (asociacion.comunidadesIds ?? []).includes(comunidad.id)
+      ),
+    [todasAsociaciones, comunidad.id]
+  )
 
   const resolvedMunicipio =
     municipio ?? getMunicipio(comunidad.municipioId)

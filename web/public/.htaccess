@@ -2,6 +2,12 @@
 # client-side (Hostinger/Apache doesn't know about them at runtime).
 RewriteEngine On
 
+# Servir `rota.html` para `/rota` cuando no existe directorio/archivo (export estático Next.js).
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^(.*?)/?$ /$1.html [L,QSA]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^(comunidades|marketplace)/([^/]+)/?$ /$1/index.html [L,QSA]

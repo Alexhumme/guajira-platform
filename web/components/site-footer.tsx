@@ -23,18 +23,17 @@ export function SiteFooter() {
         <div>
           <h4 className="font-serif text-sm font-semibold">Explorar</h4>
           <ul className="mt-4 space-y-2 text-sm text-sidebar-foreground/70">
-            <li><Link href="/marketplace" className="hover:text-sidebar-foreground">Marketplace</Link></li>
-            <li><Link href="/comunidades" className="hover:text-sidebar-foreground">Comunidades</Link></li>
-            <li><Link href="/turismo" className="hover:text-sidebar-foreground">Turismo comunitario</Link></li>
-            <li><Link href="/mapa" className="hover:text-sidebar-foreground">Mapa interactivo</Link></li>
+            <li><Link prefetch={false} href="/marketplace" className="hover:text-sidebar-foreground">Marketplace</Link></li>
+            <li><Link prefetch={false} href="/comunidades" className="hover:text-sidebar-foreground">Comunidades</Link></li>
+            {/* `/turismo` y `/mapa` no existen en este export; removidos para no generar 404. */}
           </ul>
         </div>
 
         <div>
           <h4 className="font-serif text-sm font-semibold">Proyecto</h4>
           <ul className="mt-4 space-y-2 text-sm text-sidebar-foreground/70">
-            <li><Link href="/proyecto" className="hover:text-sidebar-foreground">Sobre el IAP</Link></li>
-            <li><Link href="/publicaciones" className="hover:text-sidebar-foreground">Publicaciones</Link></li>
+            <li><Link prefetch={false} href="/proyecto" className="hover:text-sidebar-foreground">Sobre el IAP</Link></li>
+            <li><Link prefetch={false} href="/publicaciones" className="hover:text-sidebar-foreground">Publicaciones</Link></li>
           </ul>
         </div>
 
