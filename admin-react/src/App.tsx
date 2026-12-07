@@ -105,7 +105,7 @@ export default function App() {
   const currentSection = sections.find((section) => section.key === activeSection) ?? sections[0]
   const { rowsBySection, setRowsBySection, loading, error: sectionError } = useSectionData(currentSection.endpoint, activeSection, authState)
   const [query, setQuery] = useState('')
-  const [viewMode, setViewMode] = useState<ViewMode>('table')
+  const [viewMode, setViewMode] = useState<ViewMode>('cards')
   const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all')
   const [filterField, setFilterField] = useState('all')
   const [filterValue, setFilterValue] = useState('all')
