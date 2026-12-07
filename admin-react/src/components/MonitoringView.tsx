@@ -53,6 +53,8 @@ type MonitoringViewProps = {
   detailOnly?: boolean
   /** Abre la vista detalle del miembro (Ver ficha). */
   onViewMember?: (row: Record<string, unknown>) => void
+  /** Click en asociación vinculada → vista detalle de asociación. */
+  onAssociationClick?: (associationId: string | number, associationName: string) => void
   /** Clave de recarga: al cambiar, re-carga el detalle. */
   refreshKey?: number | string
 }
@@ -167,6 +169,7 @@ export function MonitoringView({
   onClose,
   detailOnly = false,
   onViewMember,
+  onAssociationClick,
   refreshKey,
 }: MonitoringViewProps) {
   const [selectedId, setSelectedId] = useState<string | number | null>(initialSelectedId)
