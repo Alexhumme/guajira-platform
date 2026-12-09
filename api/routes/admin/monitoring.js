@@ -123,6 +123,7 @@ router.get('/comunidades/:id', async (req, res, next) => {
         c.portada_dir,
         c.descripcion,
         c.numero_contacto,
+        c.visibilidad,
         c.direccion,
         c.coordenadas,
         c.fecha_fundacion,
