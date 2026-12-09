@@ -25,7 +25,7 @@ type MediaFieldProps = {
   onMediaUrlChange: (value: string) => void
   onSelectedExistingChange: (value: string) => void
   /** Agregar recurso; puede recibir origen/modo explícito (evita esperar `setState`). */
-  onAddMedia: (options?: AddMediaOptions) => void
+  onAddMedia: (options?: AddMediaOptions) => void | Promise<void>
   onRemoveNestedItem: (item: NestedItem) => void
   onOpenAssetPicker: () => void
   onAssetSelect: (asset: { id: string; name: string; path: string }) => void
@@ -82,6 +82,20 @@ export function MediaField({
     </div>
   )
 
+  async function addSelectedFiles(files: File[]) {
+    if (!files.length) return
+
+    if (isDirect) {
+      await onAddMedia({ mode: 'file', file: files[0] })
+      return
+    }
+
+    // Campos anidados admiten varios archivos; conservamos el orden seleccionado.
+    for (const file of files) {
+      await onAddMedia({ mode: 'file', file })
+    }
+  }
+
   const modes = (
     <div className="media-methods">
       <button type="button" className={mode === 'file' ? 'media-method active' : 'media-method'} onClick={() => onModeChange('file')}>
@@ -107,7 +121,8 @@ export function MediaField({
           ref={fileInputRef}
           type="file"
           accept={field.key === 'avatar_dir' ? 'image/*' : 'image/*,video/*'}
-          onChange={(event) => { const file = event.target.files?.[0]; if (file) onAddMedia({ mode: 'file', file }) }}
+          multiple={!isDirect}
+          onChange={(event) => { void addSelectedFiles(Array.from(event.target.files ?? [])) }}
         />
       ) : null}
 
@@ -176,7 +191,7 @@ export function MediaField({
       <span>{labelText}</span>
       {modes}
       {source}
-      <button type="button" className="btn btn-secondary" onClick={() => onAddMedia()}>
+      <button type="button" className="btn btn-secondary" onClick={() => void onAddMedia()}>
         Agregar recurso
       </button>
       <div className="nested-list">

@@ -161,7 +161,9 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
       const loadedNested = await Promise.all(nestedPromises)
       setNestedItemsByField((current) => loadedNested.reduce<Record<string, NestedItem[]>>((accumulator, item) => {
-        accumulator[item.key] = item.items
+        // Conservar recursos agregados por el usuario mientras se cargaban los existentes.
+        const pendingNewItems = (current[item.key] ?? []).filter((currentItem) => currentItem.isNew)
+        accumulator[item.key] = [...item.items, ...pendingNewItems]
         return accumulator
       }, { ...current }))
       setNestedRemovedByField((current) => loadedNested.reduce<Record<string, string[]>>((accumulator, item) => {
@@ -248,7 +250,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
     const isNested = Boolean(field.nestedEndpoint && field.nestedCollectionKey)
     const newItem: NestedItem = {
-      id: `new-${Date.now()}`,
+      id: `new-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       media_dir: mediaDir,
       fileData,
       fileName,
@@ -446,7 +448,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
                     onModeChange={(nextMode) => setMediaModeByField((current) => ({ ...current, [field.key]: nextMode }))}
                     onMediaUrlChange={(nextUrl) => setMediaUrlByField((current) => ({ ...current, [field.key]: nextUrl }))}
                     onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
-                    onAddMedia={(options) => void handleAddMedia(field, options)}
+                    onAddMedia={(options) => handleAddMedia(field, options)}
                     onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
                     onOpenAssetPicker={() => openAssetPicker(field)}
                     onAssetSelect={handleAssetSelect}
