@@ -115,12 +115,6 @@ export function ProductCard({ product, onView, onEdit, onDelete }: ProductCardPr
               {communityLocation ? <p className="product-community-location">{communityLocation}</p> : null}
             </div>
           </div>
-          {comunidad ? (
-            <span className="product-community-chip" title={`Comunidad ${comunidad}`}>
-              {renderCommunityLogo(comunidad, communityLogo)}
-              <span>{comunidad}</span>
-            </span>
-          ) : null}
         </div>
       </div>
 
