@@ -7,8 +7,8 @@ import { ActionButton } from './ActionButton'
 type PostCardProps = {
   post: Record<string, unknown>
   onView: () => void
-  onEdit: () => void
-  onDelete: () => void
+  onEdit?: () => void
+  onDelete?: () => void
 }
 
 const isVideoMedia = (src: string) => /\.(mp4|webm|mov|ogg)$/i.test(src)
@@ -119,8 +119,8 @@ export function PostCard({ post, onView, onEdit, onDelete }: PostCardProps) {
         </span>
         <div className="row-actions">
           <ActionButton label="Ver" icon={Eye} onClick={onView} />
-          <ActionButton label="Editar" icon={Pencil} onClick={onEdit} />
-          <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={onDelete} />
+          {onEdit ? <ActionButton label="Editar" icon={Pencil} onClick={onEdit} /> : null}
+          {onDelete ? <ActionButton label="Eliminar" icon={Trash2} variant="destructive" onClick={onDelete} /> : null}
         </div>
       </footer>
     </article>

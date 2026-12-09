@@ -27,7 +27,7 @@ export function useSectionData(endpoint: string, sectionKey: SectionKey, authSta
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (authState !== 'authenticated') return
+    if (authState === 'loading') return
 
     async function loadSection() {
       try {

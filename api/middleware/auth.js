@@ -35,4 +35,13 @@ async function requireAdmin(req, res, next) {
   }
 }
 
-module.exports = { requireAdmin };
+/**
+ * Public read-only access for community information; authenticated admins keep
+ * the usual permissions. Any request that can change data still requires admin.
+ */
+async function requireAdminOrPublicRead(req, res, next) {
+  if (req.method === 'GET' || req.method === 'HEAD') return next();
+  return requireAdmin(req, res, next);
+}
+
+module.exports = { requireAdmin, requireAdminOrPublicRead };

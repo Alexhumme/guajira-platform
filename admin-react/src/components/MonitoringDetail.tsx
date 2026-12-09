@@ -295,7 +295,7 @@ export function MonitoringDetail({ detail, onCriterion, onEdit, onDelete, onView
 
             <ul className="monitoring-criteria-list">
               {shownIndicators.map((item) => {
-                const actionable = !item.ok
+                const actionable = Boolean(onCriterion) && !item.ok
                 return (
                   <li key={item.key}>
                     <button type="button" className={`monitoring-criterion ${item.ok ? 'ok' : 'fail'}`} onClick={() => { if (actionable) fireCriterion(item.key) }} disabled={!actionable}>

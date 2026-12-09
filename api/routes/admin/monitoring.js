@@ -1,9 +1,9 @@
 const express = require('express');
 const pool = require('../../config/db');
-const { requireAdmin } = require('../../middleware/auth');
+const { requireAdminOrPublicRead } = require('../../middleware/auth');
 
 const router = express.Router();
-router.use(requireAdmin);
+router.use(requireAdminOrPublicRead);
 
 function getMaturityLevel(score) {
   if (score >= 8) return { label: 'Alto', color: '#16a34a' };

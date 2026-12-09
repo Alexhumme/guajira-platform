@@ -13,11 +13,13 @@ type AuthScreenProps = {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
   /** Autocompletar credenciales demo. */
   onFillDemo?: () => void
+  /** Volver al panel público sin iniciar sesión. */
+  onBackToPublic?: () => void
 }
 
 type Indicador = { label: string; valor: number; sufijo?: string }
 
-export function AuthScreen({ username, password, error, onUsernameChange, onPasswordChange, onSubmit, onFillDemo }: AuthScreenProps) {
+export function AuthScreen({ username, password, error, onUsernameChange, onPasswordChange, onSubmit, onFillDemo, onBackToPublic }: AuthScreenProps) {
   const [showPassword, setShowPassword] = useState(false)
   const [recovery, setRecovery] = useState(false)
   const [recoveryEmail, setRecoveryEmail] = useState('')
@@ -95,6 +97,9 @@ export function AuthScreen({ username, password, error, onUsernameChange, onPass
         <section className="auth-panel">
           {!recovery ? (
             <div className="auth-view">
+              {onBackToPublic ? (
+                <button type="button" className="auth-back" onClick={onBackToPublic}><ArrowLeft size={14} /> Ver información pública</button>
+              ) : null}
               <div className="auth-heading">
                 <span className="auth-eyebrow">Comured Admin</span>
                 <h1>Iniciar sesión</h1>

@@ -20,7 +20,7 @@ import { useAuthState, useSectionData } from './lib/hooks'
 import { downloadTextFile, toCsv } from './lib/csv'
 import { downloadImportTemplate, readSpreadsheetRows } from './lib/spreadsheet'
 import { formatValue } from './lib/utils'
-import { sections, sectionsByCategory, comunidadesSection } from './lib/sections'
+import { sections, comunidadesSection } from './lib/sections'
 import type { FormField, SectionDefinition, SectionKey } from './types'
 
 /** Una fila se considera visible salvo que `visibilidad` sea 0/false. */
@@ -103,6 +103,15 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<SectionKey>('monitoring')
   const [authState, setAuthState] = useAuthState()
   const currentSection = sections.find((section) => section.key === activeSection) ?? sections[0]
+  const isAuthenticated = authState === 'authenticated'
+  const canMutate = isAuthenticated && currentSection.canMutate !== false
+  const visibleSections = isAuthenticated ? sections : sections.filter((section) => section.key !== 'admins')
+  const visibleSectionsByCategory = {
+    gestion: visibleSections.filter((section) => section.category === 'gestion'),
+    contenido: visibleSections.filter((section) => section.category === 'contenido'),
+    territorio: visibleSections.filter((section) => section.category === 'territorio'),
+    sistema: visibleSections.filter((section) => section.category === 'sistema'),
+  }
   const { rowsBySection, setRowsBySection, loading, error: sectionError } = useSectionData(currentSection.endpoint, activeSection, authState)
   const [query, setQuery] = useState('')
   const [viewMode, setViewMode] = useState<ViewMode>('cards')
@@ -114,6 +123,7 @@ export default function App() {
   const [password, setPassword] = useState('')
   const [loginError, setLoginError] = useState('')
   const [authUser, setAuthUser] = useState<{ username?: string; id_admin?: number } | null>(null)
+  const [showLogin, setShowLogin] = useState(false)
   const [modalState, setModalState] = useState<ModalState>({ open: false, mode: 'create' })
   const [submitting, setSubmitting] = useState(false)
   const [previewPost, setPreviewPost] = useState<Record<string, unknown> | null>(null)
@@ -152,6 +162,7 @@ export default function App() {
       const data = await response.json()
       setPassword('')
       setAuthState('authenticated')
+      setShowLogin(false)
       setAuthUser({ username: data.username ?? username, id_admin: data.id_admin })
     } catch {
       setLoginError('No se pudo conectar con el backend.')
@@ -165,9 +176,17 @@ export default function App() {
       // ignore cleanup errors
     } finally {
       setAuthState('guest')
+      setShowLogin(false)
       setQuery('')
       setPassword('')
       setAuthUser(null)
+      setAdminProfile(null)
+      setCommunityDetailId(null)
+      setMemberDetail(null)
+      setAssociationDetailId(null)
+      setModalState({ open: false, mode: 'create' })
+      setRowsBySection((current) => ({ ...current, admins: [] }))
+      setActiveSection((current) => current === 'admins' ? 'monitoring' : current)
     }
   }
 
@@ -257,6 +276,7 @@ export default function App() {
   }
 
   function openCreateModalFor(section: SectionDefinition, overrides?: { fields?: FormField[]; initialValues?: Record<string, unknown> }) {
+    if (!isAuthenticated || section.canMutate === false) return
     setLoginError('')
     setModalState({
       open: true,
@@ -268,6 +288,7 @@ export default function App() {
   }
 
   function openEditModal(row: Record<string, unknown>, section: SectionDefinition = currentSection, overrides?: { fields?: FormField[]; initialValues?: Record<string, unknown> }) {
+    if (!isAuthenticated || section.canMutate === false) return
     setLoginError('')
     setModalState({
       open: true,
@@ -280,6 +301,7 @@ export default function App() {
 
   async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>): Promise<string[]> {
     const failures: string[] = []
+    if (!isAuthenticated || section.canMutate === false) return failures
     for (const [fieldKey, changes] of Object.entries(nestedChanges)) {
       const field = section.formFields.find((item) => item.key === fieldKey)
       if (!field || !field.nestedEndpoint || !field.nestedCollectionKey) continue
@@ -309,7 +331,7 @@ export default function App() {
   }
 
   async function handleSubmit(payload: Record<string, unknown>, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }> = {}) {
-    if (!modalState.section) return
+    if (!isAuthenticated || !modalState.section || modalState.section.canMutate === false) return
 
     setSubmitting(true)
     setLoginError('')
@@ -366,6 +388,7 @@ export default function App() {
   /** `Suspender` / activar administrador (PUT /api/admins/:id). */
   /** Publicar / ocultar asociación (PUT /api/asociaciones/:id visibilidad). */
   async function handleToggleAssociationVisibility(association: Record<string, unknown>, visible: boolean) {
+    if (!isAuthenticated) return
     const id = association.id_asociacion
     if (id === undefined || id === null || id === '') return
     const asociacionesSection = sections.find((item) => item.key === 'asociaciones')
@@ -391,6 +414,7 @@ export default function App() {
   }
 
   async function handleToggleAdminActive(admin: Record<string, unknown>, active: boolean) {
+    if (!isAuthenticated) return
     const id = admin.id_admin
     if (id === undefined || id === null || id === '') return
     const adminsSection = sections.find((item) => item.key === 'admins')
@@ -413,6 +437,7 @@ export default function App() {
   }
 
   async function handleDelete(row: Record<string, unknown>, section: SectionDefinition = currentSection) {
+    if (!isAuthenticated || section.canMutate === false) return
     const id = row[section.entityIdKey]
     if (!id || !window.confirm('¿Deseas eliminar este registro?')) return
 
@@ -527,6 +552,7 @@ export default function App() {
 
   /** Importa filas desde un archivo Excel (.xlsx/.xls) o CSV a los registros de la sección. */
   async function handleImportFile(file: File) {
+    if (!isAuthenticated || currentSection.canMutate === false) return
     setSubmitting(true)
     setLoginError('')
     try {
@@ -586,11 +612,13 @@ export default function App() {
 
   /** Genera y descarga la plantilla Excel con las columnas para importar. */
   async function handleDownloadTemplate() {
+    if (!isAuthenticated || currentSection.canMutate === false) return
     await downloadImportTemplate(currentSection)
   }
 
   /** Contexto de la comunidad objetivo cuando se ejecuta un criterio de monitoreo. */
   function handleCriterionAction(key: string, context?: { comunidadId?: string; comunidadNombre?: string; row?: Record<string, unknown> }) {
+    if (!isAuthenticated) return
     const comunidadId = context?.comunidadId
     const comunidadRow = context?.row ?? (rowsBySection.monitoring ?? []).find((row) => String(row.id_comunidad ?? '') === String(comunidadId)) ?? {}
     const comunidad = comunidadesSection
@@ -692,8 +720,8 @@ export default function App() {
     const key = String(row[currentSection.entityIdKey] ?? index)
     const handlers = {
       onView: () => handleViewRecord(row),
-      onEdit: () => openEditModal(row),
-      onDelete: () => handleDelete(row),
+      onEdit: canMutate ? () => openEditModal(row) : undefined,
+      onDelete: canMutate ? () => handleDelete(row) : undefined,
     }
     if (currentSection.key === 'productos') {
       return <ProductCard key={key} product={row} {...handlers} />
@@ -721,7 +749,7 @@ export default function App() {
     )
   }
 
-  if (authState === 'guest') {
+  if (authState === 'guest' && showLogin) {
     return (
       <AuthScreen
         username={username}
@@ -731,6 +759,7 @@ export default function App() {
         onPasswordChange={setPassword}
         onSubmit={handleLogin}
         onFillDemo={() => setLoginError('')}
+        onBackToPublic={() => setShowLogin(false)}
       />
     )
   }
@@ -738,14 +767,16 @@ export default function App() {
   return (
     <div className="app-shell">
       <Sidebar
-        sections={sections}
-        sectionsByCategory={sectionsByCategory}
+        sections={visibleSections}
+        sectionsByCategory={visibleSectionsByCategory}
         activeSection={activeSection}
         onSelect={(key) => { setActiveSection(key); setAdminProfile(null); setCommunityDetailId(null); setMemberDetail(null); setAssociationDetailId(null) }}
         onLogout={handleLogout}
+        onLogin={() => setShowLogin(true)}
+        isAuthenticated={isAuthenticated}
         user={authUser}
         recordsCount={sectionRows.length}
-        onViewProfile={() => { setAdminProfile({ id_admin: authUser?.id_admin, username: authUser?.username }); setCommunityDetailId(null); setMemberDetail(null) }}
+        onViewProfile={isAuthenticated ? () => { setAdminProfile({ id_admin: authUser?.id_admin, username: authUser?.username }); setCommunityDetailId(null); setMemberDetail(null) } : undefined}
       />
 
       <main className="main-panel">
@@ -761,21 +792,21 @@ export default function App() {
         <section className="panel-card toolbar-card fade-in">
           <ListToolbar
             title={currentSection.label}
-            subtitle="Datos en vivo desde las rutas del backend."
+            subtitle={canMutate ? 'Datos en vivo desde las rutas del backend.' : 'Vista pública · Solo lectura'}
             query={query}
             onQueryChange={setQuery}
             onAdd={
-              currentSection.canMutate !== false
+              canMutate
                 ? () => openCreateModalFor(currentSection.key === 'monitoring' ? comunidadesSection : currentSection)
                 : undefined
             }
-            canAdd={currentSection.canMutate !== false}
+            canAdd={canMutate}
             showViewToggle={Boolean(currentSection.supportsCardView)}
             viewMode={viewMode}
             onViewModeChange={setViewMode}
             onExport={handleExport}
-            onImportFile={handleImportFile}
-            onDownloadTemplate={handleDownloadTemplate}
+            onImportFile={canMutate ? handleImportFile : undefined}
+            onDownloadTemplate={canMutate ? handleDownloadTemplate : undefined}
             showFilters
             columns={currentSection.columns}
             sectionKey={currentSection.key}
@@ -804,9 +835,9 @@ export default function App() {
               association={{ id_asociacion: associationDetailId }}
               onBack={() => setAssociationDetailId(null)}
               onClose={() => setAssociationDetailId(null)}
-              onEdit={(association) => { setAssociationDetailId(null); openEditModal(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection) }}
-              onDelete={(association) => { void handleDelete(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection); setAssociationDetailId(null) }}
-              onToggleVisibility={(association, visible) => { void handleToggleAssociationVisibility(association, visible) }}
+              onEdit={canMutate ? (association) => { setAssociationDetailId(null); openEditModal(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection) } : undefined}
+              onDelete={canMutate ? (association) => { void handleDelete(association, sections.find((item) => item.key === 'asociaciones') ?? currentSection); setAssociationDetailId(null) } : undefined}
+              onToggleVisibility={canMutate ? (association, visible) => { void handleToggleAssociationVisibility(association, visible) } : undefined}
               onCommunityClick={(communityId) => { setAssociationDetailId(null); setActiveSection('monitoring'); setCommunityDetailId(String(communityId)) }}
               onMemberClick={(memberId) => {
                 setAssociationDetailId(null); setActiveSection('miembros')
@@ -821,10 +852,10 @@ export default function App() {
               admin={adminProfile}
               onBack={() => setAdminProfile(null)}
               onClose={() => setAdminProfile(null)}
-              onEdit={(admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection)}
-              onDelete={(admin) => { void handleDelete(admin, sections.find((item) => item.key === 'admins') ?? currentSection); setAdminProfile(null) }}
-              onResetPassword={(admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection)}
-              onToggleActive={(admin, active) => { void handleToggleAdminActive(admin, active) }}
+              onEdit={canMutate ? (admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection) : undefined}
+              onDelete={canMutate ? (admin) => { void handleDelete(admin, sections.find((item) => item.key === 'admins') ?? currentSection); setAdminProfile(null) } : undefined}
+              onResetPassword={canMutate ? (admin) => openEditModal(admin, sections.find((item) => item.key === 'admins') ?? currentSection) : undefined}
+              onToggleActive={canMutate ? (admin, active) => { void handleToggleAdminActive(admin, active) } : undefined}
               adminsTotal={(rowsBySection.admins ?? []).filter((a) => Boolean(a.active === true || a.active === 1 || String(a.active) === '1')).length}
               onOpenDirectory={() => setAdminProfile(null)}
             />
@@ -836,9 +867,9 @@ export default function App() {
               detailOnly
               onClose={() => setCommunityDetailId(null)}
               onView={handleViewMonitoringCommunity}
-              onEdit={(row) => openEditModal(row, comunidadesSection)}
-              onDelete={(row) => handleDelete(row, comunidadesSection)}
-              onCriterion={handleCriterionAction}
+              onEdit={canMutate ? (row) => openEditModal(row, comunidadesSection) : undefined}
+              onDelete={canMutate ? (row) => handleDelete(row, comunidadesSection) : undefined}
+              onCriterion={canMutate ? handleCriterionAction : undefined}
               onViewMember={(row) => setMemberDetail(row)}
               onAssociationClick={openAssociationDetail}
               refreshKey={detailReloadKey}
@@ -848,18 +879,18 @@ export default function App() {
               member={memberDetail as Record<string, unknown> & { id_miembro: string | number }}
               onClose={() => setMemberDetail(null)}
               onBack={() => setMemberDetail(null)}
-              onEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'miembros') ?? currentSection)}
-              onDelete={(row) => { void handleDelete(row, sections.find((item) => item.key === 'miembros') ?? currentSection); setMemberDetail(null) }}
+              onEdit={canMutate ? (row) => openEditModal(row, sections.find((item) => item.key === 'miembros') ?? currentSection) : undefined}
+              onDelete={canMutate ? (row) => { void handleDelete(row, sections.find((item) => item.key === 'miembros') ?? currentSection); setMemberDetail(null) } : undefined}
               onCommunityClick={(id) => setCommunityDetailId(String(id))}
               onContactCommunityClick={(id) => setCommunityDetailId(String(id))}
               onPostView={(row) => { void handleViewRecord(row, sections.find((item) => item.key === 'posts') ?? currentSection) }}
-              onPostEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'posts') ?? currentSection)}
-              onPostDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'posts') ?? currentSection)}
-              onAddPost={() => openCreateModalFor(sections.find((item) => item.key === 'posts') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro, id_comunidad: memberDetail?.id_comunidad } })}
+              onPostEdit={canMutate ? (row) => openEditModal(row, sections.find((item) => item.key === 'posts') ?? currentSection) : undefined}
+              onPostDelete={canMutate ? (row) => void handleDelete(row, sections.find((item) => item.key === 'posts') ?? currentSection) : undefined}
+              onAddPost={canMutate ? () => openCreateModalFor(sections.find((item) => item.key === 'posts') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro, id_comunidad: memberDetail?.id_comunidad } }) : undefined}
               onProductView={(row) => { void handleViewRecord(row, sections.find((item) => item.key === 'productos') ?? currentSection) }}
-              onProductEdit={(row) => openEditModal(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
-              onProductDelete={(row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection)}
-              onAddProduct={() => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } })}
+              onProductEdit={canMutate ? (row) => openEditModal(row, sections.find((item) => item.key === 'productos') ?? currentSection) : undefined}
+              onProductDelete={canMutate ? (row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection) : undefined}
+              onAddProduct={canMutate ? () => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } }) : undefined}
               refreshKey={detailReloadKey}
               onAssociationClick={openAssociationDetail}
             />
@@ -873,9 +904,9 @@ export default function App() {
                 rows={visibleRows}
                 emptyMessage={currentSection.emptyMessage ?? 'Sin datos.'}
                 onView={handleViewMonitoringCommunity}
-                onEdit={(row) => openEditModal(row, comunidadesSection)}
-                onDelete={(row) => handleDelete(row, comunidadesSection)}
-                onCriterion={handleCriterionAction}
+                onEdit={canMutate ? (row) => openEditModal(row, comunidadesSection) : undefined}
+                onDelete={canMutate ? (row) => handleDelete(row, comunidadesSection) : undefined}
+                onCriterion={canMutate ? handleCriterionAction : undefined}
                 onViewMember={(row) => setMemberDetail(row)}
                 onAssociationClick={openAssociationDetail}
               />
@@ -886,8 +917,8 @@ export default function App() {
                   columns={currentSection.columns}
                   entityIdKey={currentSection.entityIdKey}
                   currentSectionKey={currentSection.key}
-                  onEdit={(row) => openEditModal(row, comunidadesSection)}
-                  onDelete={(row) => handleDelete(row, comunidadesSection)}
+                  onEdit={canMutate ? (row) => openEditModal(row, comunidadesSection) : undefined}
+                  onDelete={canMutate ? (row) => handleDelete(row, comunidadesSection) : undefined}
                   onView={(row) => setCommunityDetailId(String(row.id_comunidad ?? ''))}
                   formatValue={formatValue}
                   resolveApiPath={resolveApiPath}
@@ -909,8 +940,8 @@ export default function App() {
                   columns={currentSection.columns}
                   entityIdKey={currentSection.entityIdKey}
                   currentSectionKey={currentSection.key}
-                  onEdit={openEditModal}
-                  onDelete={handleDelete}
+                  onEdit={canMutate ? openEditModal : undefined}
+                  onDelete={canMutate ? handleDelete : undefined}
                   onView={
                     currentSection.key === 'comunidades'
                       ? (row) => setCommunityDetailId(String(row.id_comunidad ?? ''))
@@ -932,7 +963,7 @@ export default function App() {
         </div>
 
         <EntityModal
-          isOpen={modalState.open}
+          isOpen={modalState.open && canMutate}
           title={modalState.mode === 'edit' ? 'Editar registro' : 'Crear registro'}
           fields={modalState.fields ?? modalState.section?.formFields ?? currentSection.formFields}
           fieldsOverride={modalState.fields}

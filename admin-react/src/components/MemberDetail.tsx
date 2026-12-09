@@ -210,14 +210,14 @@ export function MemberDetail({
 
         {activeTab === 'posts' ? renderPosts(posts, loading, name, {
         onView: (row) => onPostView?.(row),
-        onEdit: (row) => onPostEdit?.(row),
-        onDelete: (row) => onPostDelete?.(row),
+        onEdit: onPostEdit ? (row) => onPostEdit(row) : undefined,
+        onDelete: onPostDelete ? (row) => onPostDelete(row) : undefined,
         onAdd: onAddPost,
       }) : null}
         {activeTab === 'productos' ? renderProductos(productos, loading, {
         onView: (row) => onProductView?.(row),
-        onEdit: (row) => onProductEdit?.(row),
-        onDelete: (row) => onProductDelete?.(row),
+        onEdit: onProductEdit ? (row) => onProductEdit(row) : undefined,
+        onDelete: onProductDelete ? (row) => onProductDelete(row) : undefined,
         onAdd: onAddProduct,
       }) : null}
       </div>
@@ -323,7 +323,7 @@ function renderPosts(
   posts: Record<string, unknown>[],
   loading: boolean,
   name: string,
-  handlers: { onView: (row: Record<string, unknown>) => void; onEdit: (row: Record<string, unknown>) => void; onDelete: (row: Record<string, unknown>) => void; onAdd?: () => void },
+  handlers: { onView: (row: Record<string, unknown>) => void; onEdit?: (row: Record<string, unknown>) => void; onDelete?: (row: Record<string, unknown>) => void; onAdd?: () => void },
 ) {
   if (loading) return <div className="empty-state">Cargando posts…</div>
   return (
@@ -341,8 +341,8 @@ function renderPosts(
           key={String(post.id_post ?? i)}
           post={post}
           onView={() => handlers.onView(post)}
-          onEdit={() => handlers.onEdit(post)}
-          onDelete={() => handlers.onDelete(post)}
+          onEdit={handlers.onEdit ? () => handlers.onEdit?.(post) : undefined}
+          onDelete={handlers.onDelete ? () => handlers.onDelete?.(post) : undefined}
         />
       )}
     />
@@ -352,7 +352,7 @@ function renderPosts(
 function renderProductos(
   productos: Record<string, unknown>[],
   loading: boolean,
-  handlers: { onView: (row: Record<string, unknown>) => void; onEdit: (row: Record<string, unknown>) => void; onDelete: (row: Record<string, unknown>) => void; onAdd?: () => void },
+  handlers: { onView: (row: Record<string, unknown>) => void; onEdit?: (row: Record<string, unknown>) => void; onDelete?: (row: Record<string, unknown>) => void; onAdd?: () => void },
 ) {
   if (loading) return <div className="empty-state">Cargando productos…</div>
   return (
@@ -370,8 +370,8 @@ function renderProductos(
           key={String(producto.id_producto ?? i)}
           product={producto}
           onView={() => handlers.onView(producto)}
-          onEdit={() => handlers.onEdit(producto)}
-          onDelete={() => handlers.onDelete(producto)}
+          onEdit={handlers.onEdit ? () => handlers.onEdit?.(producto) : undefined}
+          onDelete={handlers.onDelete ? () => handlers.onDelete?.(producto) : undefined}
         />
       )}
     />

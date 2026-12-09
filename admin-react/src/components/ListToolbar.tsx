@@ -126,11 +126,15 @@ export function ListToolbar({
               <Download size={15} /> Exportar
             </button>
           ) : null}
-          <button className="btn btn-secondary" type="button" onClick={() => fileInputRef.current?.click()} disabled={!onImportFile} title={onImportFile ? 'Importar registros desde Excel o CSV' : undefined}>
-            <Upload size={15} /> Importar
-          </button>
+          {onImportFile ? (
+            <>
+              <button className="btn btn-secondary" type="button" onClick={() => fileInputRef.current?.click()} title="Importar registros desde Excel o CSV">
+                <Upload size={15} /> Importar
+              </button>
+              <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} onChange={(event) => void handleFileChange(event)} />
+            </>
+          ) : null}
           {onDownloadTemplate ? <ActionButton label="Descargar plantilla" icon={FileSpreadsheet} onClick={() => void onDownloadTemplate()} /> : null}
-          <input ref={fileInputRef} type="file" accept=".csv,.xlsx,.xls" style={{ display: 'none' }} aria-hidden="true" tabIndex={-1} onChange={(event) => void handleFileChange(event)} />
           <input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Buscar en los registros…" aria-label="Buscar" />
           {canAdd && onAdd ? (
             <button className="btn btn-primary" type="button" onClick={onAdd}>

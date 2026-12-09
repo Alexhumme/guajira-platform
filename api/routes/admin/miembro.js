@@ -1,9 +1,9 @@
 const express = require('express');
 const pool = require('../../config/db');
-const { requireAdmin } = require('../../middleware/auth');
+const { requireAdminOrPublicRead } = require('../../middleware/auth');
 
 const router = express.Router();
-router.use(requireAdmin);
+router.use(requireAdminOrPublicRead);
 
 const fs = require('fs');
 const path = require('path');

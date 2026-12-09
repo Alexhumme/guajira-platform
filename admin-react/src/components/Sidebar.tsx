@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { SectionDefinition, SectionKey, SectionCategory } from '../types'
-import { LogOut, Menu, X } from 'lucide-react'
+import { LogIn, LogOut, Menu, X } from 'lucide-react'
 import { CATEGORY_LABELS } from '../lib/sections'
 
 type SidebarProps = {
@@ -9,6 +9,8 @@ type SidebarProps = {
   activeSection: SectionKey
   onSelect: (section: SectionKey) => void
   onLogout: () => void
+  onLogin?: () => void
+  isAuthenticated?: boolean
   user?: { username?: string; id_admin?: number }
   /** Número de registros de la sección activa (barra superior móvil). */
   recordsCount?: number
@@ -16,10 +18,12 @@ type SidebarProps = {
   onViewProfile?: () => void
 }
 
-export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect, onLogout, user, recordsCount, onViewProfile }: SidebarProps) {
+export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect, onLogout, onLogin, isAuthenticated = true, user, recordsCount, onViewProfile }: SidebarProps) {
   const [navOpen, setNavOpen] = useState(false)
 
-  const userInitials = (user?.username ?? 'U')
+  const userName = isAuthenticated ? user?.username ?? 'Administrador' : 'Acceso público'
+  const userRole = isAuthenticated ? 'Cuenta activa' : 'Solo lectura'
+  const userInitials = userName
     .split(' ')
     .map((part) => part[0])
     .join('')
@@ -67,12 +71,12 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
             </button>
           </div>
 
-          <div className="user-profile" onClick={onViewProfile} style={{ cursor: onViewProfile ? 'pointer' : 'default' }} title="Ver perfil">
+          <div className="user-profile" onClick={isAuthenticated ? onViewProfile : undefined} style={{ cursor: isAuthenticated && onViewProfile ? 'pointer' : 'default' }} title={isAuthenticated ? 'Ver perfil' : 'Vista pública sin sesión'}>
             <div className="profile-info">
               <div className="profile-avatar">{userInitials}</div>
               <div>
-                <div className="profile-name">{user?.username ?? 'Administrador'}</div>
-                <div className="profile-role">Cuenta activa</div>
+                <div className="profile-name">{userName}</div>
+                <div className="profile-role">{userRole}</div>
               </div>
             </div>
           </div>
@@ -109,9 +113,15 @@ export function Sidebar({ sections, sectionsByCategory, activeSection, onSelect,
           </div>
 
           <div className="nav-fixed-bottom">
-            <button className="logout-button" type="button" onClick={onLogout}>
-              <LogOut size={16} /> Cerrar sesión
-            </button>
+            {isAuthenticated ? (
+              <button className="logout-button" type="button" onClick={onLogout}>
+                <LogOut size={16} /> Cerrar sesión
+              </button>
+            ) : onLogin ? (
+              <button className="logout-button" type="button" onClick={onLogin}>
+                <LogIn size={16} /> Iniciar sesión
+              </button>
+            ) : null}
           </div>
         </div>
       </aside>

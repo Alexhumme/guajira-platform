@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('crypto');
 const pool = require('../../config/db');
-const { requireAdmin } = require('../../middleware/auth');
+const { requireAdminOrPublicRead } = require('../../middleware/auth');
 
 const router = express.Router();
 
@@ -22,7 +22,7 @@ router.get('/uploads', async (req, res, next) => {
   }
 });
 
-router.use(requireAdmin);
+router.use(requireAdminOrPublicRead);
 
 function ensureUploadsDir() {
   fs.mkdirSync(uploadsDir, { recursive: true });

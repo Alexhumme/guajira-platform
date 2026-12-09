@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { randomUUID } = require('crypto');
 const pool = require('../../config/db');
-const { requireAdmin } = require('../../middleware/auth');
+const { requireAdminOrPublicRead } = require('../../middleware/auth');
 
 const router = express.Router();
 const uploadsDir = require('../../utils/uploads').uploadsDir('asociaciones');
@@ -24,7 +24,7 @@ function duplicateRelationshipError(res, message) {
   return res.status(409).json({ message });
 }
 
-router.use(requireAdmin);
+router.use(requireAdminOrPublicRead);
 
 router.get('/uploads', async (req, res, next) => {
   try {
