@@ -764,7 +764,11 @@ export default function App() {
             subtitle="Datos en vivo desde las rutas del backend."
             query={query}
             onQueryChange={setQuery}
-            onAdd={currentSection.canMutate !== false ? () => openCreateModalFor(comunidadesSection) : undefined}
+            onAdd={
+              currentSection.canMutate !== false
+                ? () => openCreateModalFor(currentSection.key === 'monitoring' ? comunidadesSection : currentSection)
+                : undefined
+            }
             canAdd={currentSection.canMutate !== false}
             showViewToggle={Boolean(currentSection.supportsCardView)}
             viewMode={viewMode}
