@@ -4,7 +4,7 @@
 .product-card .card-cover img { transition: transform 0.35s ease; }
 .product-card:hover .card-cover img { transform: scale(1.04); }
 .product-card-cover[role="button"], .product-card-title { cursor: pointer; }
-.product-card .card-title { background: transparent; color: var(--color-foreground); padding: 0; margin: 0; }
+.product-card .card-title { margin-top: 12px; background: transparent; color: var(--color-foreground); padding: 0; margin: 0; }
 .product-card .card-title:hover { color: var(--color-primary); }
 .product-card-body { display: flex; flex-direction: column; gap: 12px; }
 .product-card-heading { display: grid; gap: 7px; }
