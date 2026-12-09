@@ -10,7 +10,7 @@ export type NestedItem = Record<string, unknown> & {
   fileName?: string
 }
 
-export type NestedChanges = Record<string, { items: NestedItem[]; removedIds: string[] }>
+export type NestedChanges = Record<string, { items: NestedItem[]; removedIds: string[]; orderedIds?: string[] }>
 
 export type EntityModalProps = {
   isOpen: boolean
@@ -22,4 +22,5 @@ export type EntityModalProps = {
   onClose: () => void
   onSubmit: (payload: Record<string, unknown>, nestedChanges: NestedChanges) => void
   isSubmitting?: boolean
+  submitLabel?: string
 }

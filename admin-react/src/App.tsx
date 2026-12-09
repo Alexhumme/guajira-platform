@@ -13,6 +13,7 @@ import { Pagination } from './components/Pagination'
 import { PostCard } from './components/PostCard'
 import { PostPreviewModal } from './components/PostPreviewModal'
 import { ProductCard } from './components/ProductCard'
+import { ProductDetail } from './components/ProductDetail'
 import { RouteCard } from './components/RouteCard'
 import { Sidebar } from './components/Sidebar'
 import { createRecord, deleteRecord, readJson, resolveApiPath, updateRecord } from './lib/api'
@@ -42,6 +43,13 @@ function rowScore(row: Record<string, unknown>): number {
 
 function rowName(row: Record<string, unknown>): string {
   return String(row.nombre ?? row.nombres ?? row.name ?? row.title ?? '').toLowerCase()
+}
+
+function isProductVisible(product: Record<string, unknown>): boolean {
+  const value = product.visibilidad
+  if (value === true || value === 1) return true
+  if (value === false || value === 0 || value === null || value === undefined || value === '') return false
+  return ['1', 'true', 'yes', 'si', 'sí', 'on', 'visible'].includes(String(value).trim().toLowerCase())
 }
 
 const NON_SORTABLE = new Set(['id', 'avatar_dir', 'media_dir', 'logo_dir', 'portada_dir'])
@@ -299,7 +307,7 @@ export default function App() {
     })
   }
 
-  async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }>): Promise<string[]> {
+  async function commitNestedChanges(section: SectionDefinition, recordId: string, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[]; orderedIds?: string[] }>): Promise<string[]> {
     const failures: string[] = []
     if (!isAuthenticated || section.canMutate === false) return failures
     for (const [fieldKey, changes] of Object.entries(nestedChanges)) {
@@ -316,21 +324,47 @@ export default function App() {
         }
       }
 
+      const createdIds = new Map<string, string>()
       for (const item of changes.items) {
         if (!item.isNew) continue
         try {
-          await createRecord(basePath, item)
+          const localId = String(item.id ?? item.media_dir ?? '')
+          const created = await createRecord<Record<string, unknown>>(basePath, item)
+          const createdId = created[field.nestedListKey ?? 'id']
+            ?? created.id
+            ?? created.id_producto_media
+            ?? created[`id_${field.nestedCollectionKey.replace(/s$/, '')}`]
+          if (localId && createdId !== undefined && createdId !== null) createdIds.set(localId, String(createdId))
         } catch (error) {
           console.error('Error guardando elemento anidado:', fieldKey, item, error)
           const detail = error instanceof Error ? error.message : 'error desconocido'
           failures.push(`${field.label}: ${detail}`)
         }
       }
+
+      if (section.key === 'productos' && fieldKey === 'recursos' && changes.orderedIds?.length) {
+        try {
+          const knownIds = new Map<string, string>()
+          for (const item of changes.items) {
+            const localId = String(item.id ?? item.media_dir ?? '')
+            if (localId) knownIds.set(localId, localId)
+          }
+          for (const [localId, createdId] of createdIds) knownIds.set(localId, createdId)
+          const orderedRemoteIds = changes.orderedIds
+            .map((localId) => createdIds.get(localId) ?? knownIds.get(localId) ?? localId)
+            .filter((id, index, list) => Boolean(id) && !id.startsWith('new-') && list.indexOf(id) === index)
+          if (orderedRemoteIds.length) await updateRecord(`${basePath}/order`, { ids: orderedRemoteIds })
+        } catch (error) {
+          console.error('Error ordenando recursos / portada:', fieldKey, error)
+          const detail = error instanceof Error ? error.message : 'error desconocido'
+          failures.push(`${field.label}: no se pudo guardar la portada / orden (${detail})`)
+        }
+      }
     }
     return failures
   }
 
-  async function handleSubmit(payload: Record<string, unknown>, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[] }> = {}) {
+  async function handleSubmit(payload: Record<string, unknown>, nestedChanges: Record<string, { items: Record<string, unknown>[]; removedIds: string[]; orderedIds?: string[] }> = {}) {
     if (!isAuthenticated || !modalState.section || modalState.section.canMutate === false) return
 
     setSubmitting(true)
@@ -433,6 +467,30 @@ export default function App() {
       bumpDetailReload()
     } catch (error) {
       setLoginError(error instanceof Error ? error.message : 'No se pudo cambiar el estado')
+    }
+  }
+
+  async function handleToggleProductVisibility(product: Record<string, unknown>, visible?: boolean) {
+    if (!isAuthenticated) return
+    const id = product.id_producto
+    if (id === undefined || id === null || id === '') return
+    const nextVisible = visible ?? !isProductVisible(product)
+
+    try {
+      await updateRecord(`/api/productos/${id}`, {
+        id_miembro: product.id_miembro ?? null,
+        id_tipo_producto: product.id_tipo_producto ?? null,
+        nombre: product.nombre ?? '',
+        precio: Number(product.precio ?? 0),
+        descripcion: product.descripcion ?? null,
+        visibilidad: nextVisible,
+      })
+      const list = await readJson<Record<string, unknown>[]>('/api/productos')
+      setRowsBySection((current) => ({ ...current, productos: Array.isArray(list) ? list : [] }))
+      setPreviewPost((current) => current ? { ...current, visibilidad: nextVisible ? 1 : 0 } : current)
+      bumpDetailReload()
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'No se pudo cambiar la visibilidad del producto')
     }
   }
 
@@ -964,15 +1022,31 @@ export default function App() {
 
         <EntityModal
           isOpen={modalState.open && canMutate}
-          title={modalState.mode === 'edit' ? 'Editar registro' : 'Crear registro'}
+          title={
+            currentSection.key === 'productos'
+              ? modalState.mode === 'edit' ? 'Editar producto' : 'Nuevo Producto'
+              : modalState.mode === 'edit' ? 'Editar registro' : 'Crear registro'
+          }
           fields={modalState.fields ?? modalState.section?.formFields ?? currentSection.formFields}
           fieldsOverride={modalState.fields}
           initialValues={modalState.initialValues ?? {}}
           onClose={() => setModalState({ open: false, mode: 'create' })}
           onSubmit={handleSubmit}
           isSubmitting={submitting}
+          submitLabel={currentSection.key === 'productos' ? 'Guardar producto' : undefined}
         />
-        {previewPost ? (
+        {previewPost ? currentSection.key === 'productos' ? (
+          <ProductDetail
+            product={previewPost}
+            media={previewMedia}
+            loading={previewLoading}
+            canMutate={canMutate}
+            onClose={() => setPreviewPost(null)}
+            onEdit={canMutate ? () => { setPreviewPost(null); openEditModal(previewPost, sections.find((item) => item.key === 'productos') ?? currentSection) } : undefined}
+            onDelete={canMutate ? () => { void handleDelete(previewPost, sections.find((item) => item.key === 'productos') ?? currentSection); setPreviewPost(null) } : undefined}
+            onToggleVisibility={canMutate ? () => { void handleToggleProductVisibility(previewPost) } : undefined}
+          />
+        ) : (
           <PostPreviewModal
             post={previewPost}
             media={previewMedia}

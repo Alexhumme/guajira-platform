@@ -182,9 +182,9 @@ export const sections: SectionDefinition[] = [
       { key: 'precio', label: 'Precio', type: 'number', required: true },
       { key: 'id_miembro', label: 'Miembro', type: 'select', required: true, optionSource: '/api/miembros' },
       { key: 'id_tipo_producto', label: 'Tipo de producto', type: 'select', required: true, optionSource: '/api/tipos-producto' },
-      { key: 'descripcion', label: 'Descripción', type: 'textarea' },
-      { key: 'recursos', label: 'Recursos', type: 'media', nestedEndpoint: '/api/productos', nestedCollectionKey: 'media', nestedListKey: 'id_producto_media', allowUpload: true, allowUrl: true, allowExisting: true, existingSource: '/api/productos/uploads' },
-      { key: 'visibilidad', label: 'Visible', type: 'checkbox', defaultValue: true },
+      { key: 'descripcion', label: 'Descripción', type: 'textarea', required: true },
+      { key: 'recursos', label: 'Galería de imágenes', type: 'media', nestedEndpoint: '/api/productos', nestedCollectionKey: 'media', nestedListKey: 'id_producto_media', allowUpload: true, allowUrl: true, allowExisting: true, existingSource: '/api/productos/uploads', coverSelection: true, accept: 'image/*' },
+      { key: 'visibilidad', label: 'Visibilidad pública en catálogo', type: 'checkbox', defaultValue: true },
     ],
   },
   {

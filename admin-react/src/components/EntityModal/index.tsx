@@ -8,6 +8,10 @@ import { MediaField } from './MediaField'
 import { SubcrudField } from './SubcrudField'
 import { AssetPickerModal } from './AssetPickerModal'
 
+function nestedItemKey(item: NestedItem): string {
+  return String(item.id ?? item.media_dir ?? '')
+}
+
 // Extrae el mensaje de error que devolvió el backend al subir un archivo.
 async function uploadErrorMessage(response: Response): Promise<string> {
   try {
@@ -19,7 +23,7 @@ async function uploadErrorMessage(response: Response): Promise<string> {
   return 'No se pudo subir el archivo'
 }
 
-export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValues, onClose, onSubmit, isSubmitting = false }: EntityModalProps) {
+export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValues, onClose, onSubmit, isSubmitting = false, submitLabel }: EntityModalProps) {
   const visibleFields = fieldsOverride ?? fields
   const [values, setValues] = useState<Record<string, unknown>>({})
   const [optionsByField, setOptionsByField] = useState<Record<string, SelectOption[]>>({})
@@ -193,6 +197,19 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
     }))
   }
 
+  function handleSetCoverImage(fieldKey: string, item: NestedItem) {
+    setNestedItemsByField((current) => {
+      const items = current[fieldKey] ?? []
+      const index = items.findIndex((candidate) => nestedItemKey(candidate) === nestedItemKey(item))
+      if (index <= 0) return current
+      const selected = items[index]
+      return {
+        ...current,
+        [fieldKey]: [selected, ...items.slice(0, index), ...items.slice(index + 1)],
+      }
+    })
+  }
+
   function handleRemoveNestedItem(fieldKey: string, item: NestedItem) {
     setNestedItemsByField((current) => ({
       ...current,
@@ -364,6 +381,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       accumulator[field.key] = {
         items: nestedItemsByField[field.key] ?? [],
         removedIds: nestedRemovedByField[field.key] ?? [],
+        orderedIds: (nestedItemsByField[field.key] ?? []).map((item) => nestedItemKey(item)),
       }
       return accumulator
     }, {})
@@ -450,6 +468,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
                     onSelectedExistingChange={(nextValue) => setSelectedExistingByField((current) => ({ ...current, [field.key]: nextValue }))}
                     onAddMedia={(options) => handleAddMedia(field, options)}
                     onRemoveNestedItem={(item) => handleRemoveNestedItem(field.key, item)}
+                    onSetCover={(item) => handleSetCoverImage(field.key, item)}
                     onOpenAssetPicker={() => openAssetPicker(field)}
                     onAssetSelect={handleAssetSelect}
                     onClear={() => handleClearMedia(field)}
@@ -484,7 +503,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
             })}
           <div className="modal-actions">
             <button type="button" className="btn btn-secondary" onClick={onClose}>Cancelar</button>
-            <button type="submit" className="btn btn-primary" disabled={isDisabled}>{isSubmitting ? 'Guardando...' : 'Guardar'}</button>
+            <button type="submit" className="btn btn-primary" disabled={isDisabled}>{isSubmitting ? 'Guardando...' : submitLabel ?? 'Guardar'}</button>
           </div>
         </form>
       </div>

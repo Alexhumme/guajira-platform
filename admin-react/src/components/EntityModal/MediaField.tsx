@@ -1,4 +1,4 @@
-import { Camera, X } from 'lucide-react'
+import { Camera, Star, Upload, X } from 'lucide-react'
 import type { FormField } from '../../types'
 import type { NestedItem, SelectOption } from './types'
 import { resolveAssetPath } from '../../lib/api'
@@ -27,6 +27,8 @@ type MediaFieldProps = {
   /** Agregar recurso; puede recibir origen/modo explícito (evita esperar `setState`). */
   onAddMedia: (options?: AddMediaOptions) => void | Promise<void>
   onRemoveNestedItem: (item: NestedItem) => void
+  /** Seleccionar recurso como portada y moverlo al inicio. */
+  onSetCover?: (item: NestedItem) => void
   onOpenAssetPicker: () => void
   onAssetSelect: (asset: { id: string; name: string; path: string }) => void
   /** Discard / clear the currently added resource. */
@@ -48,6 +50,7 @@ export function MediaField({
   onSelectedExistingChange,
   onAddMedia,
   onRemoveNestedItem,
+  onSetCover,
   onOpenAssetPicker,
   onAssetSelect,
   onClear,
@@ -62,6 +65,7 @@ export function MediaField({
 
   // MediaField que solo recibe un recurso (no anidado).
   const isSingle = isDirect
+  const supportsCoverSelection = Boolean(field.coverSelection) && !isDirect
 
   function renderDirectPreviewInner() {
     if (!previewValue) return null
@@ -81,6 +85,30 @@ export function MediaField({
       ) : null}
     </div>
   )
+
+  function nestedItemSource(item: NestedItem): string {
+    if (item.fileData) return String(item.fileData)
+    const raw = String(item.media_dir ?? '')
+    if (!raw) return ''
+    if (raw.startsWith('data:')) return raw
+    return resolveAssetPath(raw)
+  }
+
+  function nestedItemName(item: NestedItem): string {
+    return String(item.fileName ?? item.media_dir ?? 'Sin ruta')
+  }
+
+  function nestedItemIsVideo(item: NestedItem): boolean {
+    const src = String(item.fileData ?? item.media_dir ?? '')
+    return /^data:video\//i.test(src) || /\.(mp4|webm|mov|ogg)$/i.test(src)
+  }
+
+  function addUrlResource() {
+    const value = mediaUrl.trim()
+    if (!value) return
+    void onAddMedia({ mode: 'url', value })
+    onMediaUrlChange('')
+  }
 
   async function addSelectedFiles(files: File[]) {
     if (!files.length) return
@@ -117,26 +145,45 @@ export function MediaField({
   const source = (
     <div className="media-source">
       {mode === 'file' ? (
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept={field.key === 'avatar_dir' ? 'image/*' : 'image/*,video/*'}
-          multiple={!isDirect}
-          onChange={(event) => { void addSelectedFiles(Array.from(event.target.files ?? [])) }}
-        />
+        supportsCoverSelection ? (
+          <label className="btn btn-secondary media-upload-button">
+            <Upload size={14} /> <span>Subir archivo</span>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept={field.accept ?? (field.key === 'avatar_dir' ? 'image/*' : 'image/*,video/*')}
+              multiple={!isDirect}
+              onChange={(event) => { void addSelectedFiles(Array.from(event.target.files ?? [])) }}
+              style={{ display: 'none' }}
+              aria-hidden="true"
+              tabIndex={-1}
+            />
+          </label>
+        ) : (
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept={field.accept ?? (field.key === 'avatar_dir' ? 'image/*' : 'image/*,video/*')}
+            multiple={!isDirect}
+            onChange={(event) => { void addSelectedFiles(Array.from(event.target.files ?? [])) }}
+          />
+        )
       ) : null}
 
       {allowUrl && mode === 'url' ? (
-        <input
-          id={field.key}
-          required={field.required}
-          placeholder={field.placeholder ?? labelText}
-          type="text"
-          value={mediaUrl}
-          onChange={(event) => onMediaUrlChange(event.target.value)}
-          onBlur={(event) => { const v = event.target.value.trim(); if (v) onAddMedia({ mode: 'url', value: v }) }}
-          onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); const v = event.currentTarget.value.trim(); if (v) onAddMedia({ mode: 'url', value: v }) } }}
-        />
+        <div className={supportsCoverSelection ? 'media-url-row' : undefined}>
+          <input
+            id={field.key}
+            required={field.required}
+            placeholder={field.placeholder ?? (supportsCoverSelection ? 'Pega la URL de una imagen y pulsa Añadir URL' : labelText)}
+            type="text"
+            value={mediaUrl}
+            onChange={(event) => onMediaUrlChange(event.target.value)}
+            onBlur={supportsCoverSelection ? undefined : (event) => { const v = event.target.value.trim(); if (v) onAddMedia({ mode: 'url', value: v }) }}
+            onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); if (supportsCoverSelection) addUrlResource(); else { const v = event.currentTarget.value.trim(); if (v) onAddMedia({ mode: 'url', value: v }) } } }}
+          />
+          {supportsCoverSelection ? <button type="button" className="btn btn-secondary btn-sm" onClick={addUrlResource}>+ Añadir URL</button> : null}
+        </div>
       ) : null}
 
       {allowExisting && mode === 'existing' ? (
@@ -187,23 +234,42 @@ export function MediaField({
 
   // Campo de recurso anidado (múltiples recursos): lista + agregar
   return (
-    <div className="field media-field">
-      <span>{labelText}</span>
+    <div className={`field media-field${supportsCoverSelection ? ' media-field-cover-selection' : ''}`}>
+      <span>{labelText} {supportsCoverSelection ? `(${nestedItems.length})` : ''}</span>
+      {supportsCoverSelection ? <p className="media-cover-help">Agrega múltiples fotografías. La primera será la portada; marca con estrella cualquier otra para colocarla primero.</p> : null}
       {modes}
       {source}
       <button type="button" className="btn btn-secondary" onClick={() => void onAddMedia()}>
         Agregar recurso
       </button>
-      <div className="nested-list">
-        {nestedItems.length ? nestedItems.map((item) => (
-          <div key={String(item.id ?? String(item.media_dir))} className="nested-list-item">
-            {item.media_dir ? <img src={resolveAssetPath(String(item.media_dir))} alt={`Recurso de ${String(item.media_dir)}`} /> : null}
-            <span>{String(item.media_dir ?? 'Sin ruta')}</span>
-            <button type="button" className="btn btn-destructive btn-sm" onClick={() => onRemoveNestedItem(item)}>
-              Eliminar
+      <div className={`nested-list${supportsCoverSelection ? ' cover-grid' : ''}`}>
+        {nestedItems.length ? nestedItems.map((item, index) => (
+          <div
+            key={String(item.id ?? String(item.media_dir))}
+            className={`nested-list-item${supportsCoverSelection ? ' cover-resource-item' : ''}${supportsCoverSelection && index === 0 ? ' is-cover' : ''}`}
+          >
+            {item.media_dir ? (
+              nestedItemIsVideo(item) ? (
+                <video src={nestedItemSource(item)} muted className="nested-media-preview" />
+              ) : (
+                <img src={nestedItemSource(item)} alt={`Recurso de ${nestedItemName(item)}`} />
+              )
+            ) : null}
+            <span title={nestedItemName(item)}>{nestedItemName(item)}</span>
+            {supportsCoverSelection ? (
+              index === 0 ? (
+                <span className="cover-badge"><Star size={12} /> Portada</span>
+              ) : (
+                <button type="button" className="cover-select-button" title="Establecer como portada" aria-label="Establecer como portada" onClick={() => onSetCover?.(item)}>
+                  <Star size={14} /> <span>Establecer como portada</span>
+                </button>
+              )
+            ) : null}
+            <button type="button" className="btn btn-destructive btn-sm" title={supportsCoverSelection ? 'Quitar imagen' : undefined} onClick={() => onRemoveNestedItem(item)}>
+              {supportsCoverSelection ? <><X size={12} /> Quitar</> : 'Eliminar'}
             </button>
           </div>
-        )) : <div className="nested-list-empty">No hay recursos agregados.</div>}
+        )) : <div className="nested-list-empty">{supportsCoverSelection ? 'Aún no has agregado imágenes a este producto.' : 'No hay recursos agregados.'}</div>}
       </div>
     </div>
   )

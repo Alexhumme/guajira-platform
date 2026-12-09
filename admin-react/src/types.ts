@@ -24,6 +24,10 @@ export type FormField = {
   allowExisting?: boolean
   existingSource?: string
   uploadEndpoint?: string
+  /** Seleccionar el primer recurso como portada y reordenar recursos. */
+  coverSelection?: boolean
+  /** MIME accept para inputs de archivo (por defecto imagen + video). */
+  accept?: string
 }
 
 export type ColumnDefinition = {
