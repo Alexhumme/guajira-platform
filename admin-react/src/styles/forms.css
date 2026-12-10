@@ -211,6 +211,7 @@
   color: var(--color-muted-foreground);
   text-align: center;
   padding: 16px;
+  grid-column: 1 / -1;
 }
 
 /* ---------- Subcrud (redes sociales, representantes, etc.) ---------- */
@@ -292,13 +293,13 @@ datalist {
   width: 160px; height: 160px; max-width: 100%;
   border: 2px dashed var(--color-border); border-radius: var(--radius-lg);
   display: grid; place-items: center;
-  color: var(--color-border); /* icono de cámara del mismo color del borde */
+  color: var(--color-border); /* icono de cï¿½mara del mismo color del borde */
   background: var(--color-card);
 }
 
-/* Botón X en la esquina superior derecha de la miniatura */
+/* Botï¿½n X en la esquina superior derecha de la miniatura */
 .media-clear-corner { position: absolute; top: 8px; right: 8px; z-index: 5; }
 .media-clear-corner .icon-btn { width: 28px; height: 28px; background: var(--color-card); box-shadow: var(--shadow-sm); }
 .media-field-single .direct-resource-preview { position: relative; }
 
-/* Agregar recurso eliminado; la selección agrega el recurso. */
+/* Agregar recurso eliminado; la selecciï¿½n agrega el recurso. */

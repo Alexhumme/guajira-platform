@@ -239,9 +239,6 @@ export function MediaField({
       {supportsCoverSelection ? <p className="media-cover-help">Agrega múltiples fotografías. La primera será la portada; marca con estrella cualquier otra para colocarla primero.</p> : null}
       {modes}
       {source}
-      <button type="button" className="btn btn-secondary" onClick={() => void onAddMedia()}>
-        Agregar recurso
-      </button>
       <div className={`nested-list${supportsCoverSelection ? ' cover-grid' : ''}`}>
         {nestedItems.length ? nestedItems.map((item, index) => (
           <div
@@ -260,8 +257,8 @@ export function MediaField({
               index === 0 ? (
                 <span className="cover-badge"><Star size={12} /> Portada</span>
               ) : (
-                <button type="button" className="cover-select-button" title="Establecer como portada" aria-label="Establecer como portada" onClick={() => onSetCover?.(item)}>
-                  <Star size={14} /> <span>Establecer como portada</span>
+                <button type="button" className="cover-select-button" title="Establecer portada" aria-label="Establecer portada" onClick={() => onSetCover?.(item)}>
+                  <Star size={14} /> <span>Establecer portada</span>
                 </button>
               )
             ) : null}
