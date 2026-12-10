@@ -65,7 +65,7 @@ export function SubcrudField({ field, items, draft, optionsByField, onDraftChang
         {nestedFields.map((nestedField) => {
           if (nestedField.key === 'id_miembro' && nestedField.type === 'select') {
             return (
-              <div key={nestedField.key} className="subcrud-grid-item">
+              <div key={nestedField.key} className="subcrud-grid-item subcrud-grid-item-member-cascade">
                 <CascadingMemberSelect
                   id={`${field.key}-${nestedField.key}`}
                   label={nestedField.label}

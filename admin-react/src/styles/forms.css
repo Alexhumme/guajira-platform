@@ -33,6 +33,9 @@
   display: flex;
   flex-direction: column;
 }
+/* Comunidad + Miembro son campos independientes; Comunidad solo filtra Miembro. */
+.form-field-wrap-member-cascade,
+.subcrud-grid-item-member-cascade { display: contents; }
 .form-field-wrap .field {
   margin-bottom: 0;
 }

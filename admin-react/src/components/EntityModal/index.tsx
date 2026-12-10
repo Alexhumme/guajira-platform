@@ -476,7 +476,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
                 if (field.key === 'id_miembro' && field.type === 'select') {
                   return (
-                    <div className="form-field-wrap" key={field.key}>
+                    <div className="form-field-wrap form-field-wrap-member-cascade" key={field.key}>
                       <CascadingMemberSelect
                         id={field.key}
                         label={field.label}
