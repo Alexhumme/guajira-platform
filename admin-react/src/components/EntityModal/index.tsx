@@ -12,6 +12,24 @@ function nestedItemKey(item: NestedItem): string {
   return String(item.id ?? item.media_dir ?? '')
 }
 
+function resolveNestedEntityId(field: FormField, initialValues: Record<string, unknown>): unknown {
+  const endpoint = (field.nestedEndpoint ?? '').replace(/\/+$/, '')
+  let preferredKey: string | undefined
+
+  if (endpoint.endsWith('/api/productos')) preferredKey = 'id_producto'
+  else if (endpoint.endsWith('/api/comunidades')) preferredKey = 'id_comunidad'
+  else if (endpoint.endsWith('/api/rutas')) preferredKey = 'id_ruta'
+  else if (endpoint.endsWith('/api/posts')) preferredKey = 'id_post'
+  else if (endpoint.endsWith('/api/asociaciones')) preferredKey = 'id_asociacion'
+
+  // No usar `id_comunidad`, `id_miembro`, etc. como id del propietario anidado.
+  if (preferredKey) return initialValues[preferredKey]
+
+  return initialValues.id_comunidad
+    ?? initialValues.id
+    ?? Object.entries(initialValues).find(([key]) => key.startsWith('id_'))?.[1]
+}
+
 // Extrae el mensaje de error que devolvió el backend al subir un archivo.
 async function uploadErrorMessage(response: Response): Promise<string> {
   try {
@@ -122,7 +140,7 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
         const items: NestedItem[] = []
         const removedIds: string[] = []
 
-        const entityId = initialValues.id_comunidad ?? initialValues.id ?? Object.entries(initialValues).find(([key]) => key.startsWith('id_'))?.[1]
+        const entityId = resolveNestedEntityId(field, initialValues)
         if (entityId && field.nestedEndpoint && field.nestedCollectionKey) {
           try {
             const path = `${field.nestedEndpoint}/${entityId}/${field.nestedCollectionKey}`
