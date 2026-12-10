@@ -4,6 +4,7 @@ import type { FormField } from '../../types'
 import type { EntityModalProps, NestedChanges, NestedItem, SelectOption } from './types'
 import { normalizeFieldValue, createOptionsFromRecords, interpolatePath, fileToDataURL, guessOptionLabel, guessOptionValue } from './helpers'
 import { FieldInput } from './FieldInput'
+import { CascadingMemberSelect, type MemberRecord } from './CascadingMemberSelect'
 import { MediaField } from './MediaField'
 import { SubcrudField } from './SubcrudField'
 import { AssetPickerModal } from './AssetPickerModal'
@@ -54,6 +55,8 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
   const [mediaModeByField, setMediaModeByField] = useState<Record<string, 'file' | 'url' | 'existing'>>({})
   const [directMediaDataByField, setDirectMediaDataByField] = useState<Record<string, { fileData?: string; fileName?: string }>>({})
   const [nestedDraftByField, setNestedDraftByField] = useState<Record<string, Record<string, unknown>>>({})
+  const [memberRecords, setMemberRecords] = useState<MemberRecord[]>([])
+  const [communityOptions, setCommunityOptions] = useState<SelectOption[]>([])
   const [assetPickerOpen, setAssetPickerOpen] = useState(false)
   const [assetPickerField, setAssetPickerField] = useState<FormField | null>(null)
   const [assetPickerValue, setAssetPickerValue] = useState<string>('')
@@ -68,9 +71,14 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       return accumulator
     }, {})
 
+    const needsMemberSelection = visibleFields.some((field) => field.key === 'id_miembro' && field.type === 'select')
+    if (needsMemberSelection && nextValues.id_comunidad === undefined) nextValues.id_comunidad = initialValues.id_comunidad ?? ''
+
     setValues(nextValues)
     setOptionsByField({})
     setNestedOptionsByField({})
+    setMemberRecords([])
+    setCommunityOptions([])
     setNestedItemsByField({})
     setNestedRemovedByField({})
     setExistingOptionsByField({})
@@ -89,6 +97,12 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
     async function loadOptionsAndNestedItems() {
       const selectFields = visibleFields.filter((field) => field.type === 'select' && field.optionSource)
+      const needsMemberSelection = visibleFields.some((field) => field.key === 'id_miembro' && field.type === 'select')
+      const communityOptionsPromise = needsMemberSelection
+        ? readJson<MemberRecord[]>('/api/comunidades')
+          .then((rows) => createOptionsFromRecords(Array.isArray(rows) ? rows : []))
+          .catch((error) => { console.error('No se pudieron cargar comunidades para miembro', error); return [] })
+        : Promise.resolve<SelectOption[]>([])
       const nestedSelectFields = visibleFields.flatMap((field) => (field.type === 'subcrud' ? (field.nestedFields ?? [])
         .filter((nestedField) => nestedField.type === 'select' && nestedField.optionSource)
         .map((nestedField) => ({ parentKey: field.key, field: nestedField })) : []))
@@ -100,10 +114,13 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
       const selectPromises = selectFields.map(async (field) => {
         try {
-          const data = await readJson<Record<string, unknown>[]>(field.optionSource!)
-          return { key: field.key, options: createOptionsFromRecords(data) }
+          const data = await readJson<MemberRecord[]>(field.optionSource!)
+          const rows = Array.isArray(data) ? data : []
+          if (field.key === 'id_miembro') setMemberRecords(rows)
+          return { key: field.key, options: createOptionsFromRecords(rows) }
         } catch (error) {
           console.error('No se pudieron cargar opciones para', field.key, field.optionSource, error)
+          if (field.key === 'id_miembro') setMemberRecords([])
           return { key: field.key, options: field.options ?? [] }
         }
       })
@@ -161,6 +178,8 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
       })
 
       const loadedSelects = await Promise.all(selectPromises)
+      const loadedCommunityOptions = await communityOptionsPromise
+      setCommunityOptions(loadedCommunityOptions)
       setOptionsByField(loadedSelects.reduce<Record<string, SelectOption[]>>((accumulator, item) => {
         accumulator[item.key] = item.options
         return accumulator
@@ -203,6 +222,10 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
 
   function handleChange(key: string, value: unknown) {
     setValues((current) => ({ ...current, [key]: value }))
+  }
+
+  function handleMemberCommunityChange(communityValue: string) {
+    setValues((current) => ({ ...current, id_comunidad: communityValue, id_miembro: '' }))
   }
 
   function handleNestedDraftChange(fieldKey: string, draftKey: string, value: unknown) {
@@ -448,6 +471,41 @@ export function EntityModal({ isOpen, title, fields, fieldsOverride, initialValu
               .map((field) => {
                 const value = values[field.key]
                 const options = optionsByField[field.key] ?? field.options ?? []
+                const hasMemberSelect = visibleFields.some((candidate) => candidate.key === 'id_miembro' && candidate.type === 'select')
+                const hasCommunityField = visibleFields.some((candidate) => candidate.key === 'id_comunidad')
+
+                if (field.key === 'id_miembro' && field.type === 'select') {
+                  return (
+                    <div className="form-field-wrap" key={field.key}>
+                      <CascadingMemberSelect
+                        id={field.key}
+                        label={field.label}
+                        required={field.required}
+                        memberValue={value}
+                        communityValue={values.id_comunidad ?? ''}
+                        communityOptions={communityOptions}
+                        memberRecords={memberRecords}
+                        onCommunityChange={handleMemberCommunityChange}
+                        onMemberChange={(nextValue) => handleChange('id_miembro', nextValue)}
+                        showCommunity={!hasCommunityField}
+                      />
+                    </div>
+                  )
+                }
+
+                if (field.key === 'id_comunidad' && hasMemberSelect) {
+                  return (
+                    <div className="form-field-wrap" key={field.key}>
+                      <FieldInput
+                        field={field}
+                        value={value}
+                        options={options}
+                        onChange={(nextValue) => handleMemberCommunityChange(String(nextValue))}
+                      />
+                    </div>
+                  )
+                }
+
                 return (
                   <div className="form-field-wrap" key={field.key}>
                     <FieldInput

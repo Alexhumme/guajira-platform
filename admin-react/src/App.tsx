@@ -731,19 +731,16 @@ export default function App() {
     }
 
     // Criterios que requieren crear/asignar otra entidad -> formulario de creacion con comunidad fijada.
-    const withComunidadMemberFilter = (fields: FormField[]): FormField[] =>
-      fields.map((field) => (field.key === 'id_miembro' && field.type === 'select' && field.optionSource ? { ...field, optionSource: `/api/miembros?comunidad=${comunidadId}` } : field))
-
     if (key === 'lider_definido' || key === 'mas_de_10_miembros') {
       openCreateModalFor(miembrosSection, { initialValues: { id_comunidad: comunidadRow.id_comunidad } })
       return
     }
     if (key === 'hasta_3_posts') {
-      openCreateModalFor(postsSection, { fields: withComunidadMemberFilter(postsSection.formFields), initialValues: { id_miembro: '', descripcion: '' } })
+      openCreateModalFor(postsSection, { initialValues: { id_comunidad: comunidadRow.id_comunidad, id_miembro: '', descripcion: '' } })
       return
     }
     if (key === 'hasta_3_productos') {
-      openCreateModalFor(productosSection, { fields: withComunidadMemberFilter(productosSection.formFields), initialValues: { id_miembro: '', nombre: '', precio: '' } })
+      openCreateModalFor(productosSection, { initialValues: { id_comunidad: comunidadRow.id_comunidad, id_miembro: '', nombre: '', precio: '' } })
       return
     }
     if (key === 'hasta_1_ruta') {
@@ -948,7 +945,7 @@ export default function App() {
               onProductView={(row) => { void handleViewRecord(row, sections.find((item) => item.key === 'productos') ?? currentSection) }}
               onProductEdit={canMutate ? (row) => openEditModal(row, sections.find((item) => item.key === 'productos') ?? currentSection) : undefined}
               onProductDelete={canMutate ? (row) => void handleDelete(row, sections.find((item) => item.key === 'productos') ?? currentSection) : undefined}
-              onAddProduct={canMutate ? () => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro } }) : undefined}
+              onAddProduct={canMutate ? () => openCreateModalFor(sections.find((item) => item.key === 'productos') ?? currentSection, { initialValues: { id_miembro: memberDetail?.id_miembro, id_comunidad: memberDetail?.id_comunidad } }) : undefined}
               refreshKey={detailReloadKey}
               onAssociationClick={openAssociationDetail}
             />
