@@ -292,14 +292,10 @@ export function MediaField({
               index === 0 ? (
                 <span className="cover-badge"><Star size={12} /> Portada</span>
               ) : (
-                <button type="button" className="cover-select-button" title="Establecer como portada" aria-label="Establecer como portada" onClick={() => onSetCover?.(item)}>
-                  <Star size={14} /> <span>Establecer como portada</span>
-                </button>
+                <ActionButton icon={Star} label='Establecer como portada' onClick={() => onSetCover?.(item)} />
               )
             ) : null}
-            <button type="button" className="btn btn-destructive btn-sm" title={supportsCoverSelection ? 'Quitar imagen' : undefined} onClick={() => onRemoveNestedItem(item)}>
-              {supportsCoverSelection ? <><X size={12} /> Quitar</> : 'Eliminar'}
-            </button>
+            <ActionButton icon={X} label='Quitar' onClick={() => onRemoveNestedItem(item)} />
           </div>
         )) : <div className="nested-list-empty">{supportsCoverSelection ? 'Aún no has agregado imágenes a este producto.' : 'No hay recursos agregados.'}</div>}
       </div>
