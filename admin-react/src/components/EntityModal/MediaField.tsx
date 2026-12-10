@@ -1,4 +1,5 @@
 import { Camera, Star, Upload, X } from 'lucide-react'
+import type { ClipboardEvent } from 'react'
 import type { FormField } from '../../types'
 import type { NestedItem, SelectOption } from './types'
 import { resolveAssetPath } from '../../lib/api'
@@ -9,6 +10,22 @@ export type AddMediaOptions = {
   mode?: 'file' | 'url' | 'existing'
   value?: string
   file?: File
+}
+
+function clipboardExtension(type: string): string {
+  const subtype = type.split('/')[1]?.split(';')[0]?.split('+')[0] || 'bin'
+  if (subtype === 'jpeg') return 'jpg'
+  if (subtype === 'svg') return 'svg'
+  return subtype.replace(/[^a-z0-9.-]/gi, '') || 'bin'
+}
+
+function prepareClipboardFile(file: File, index: number): File {
+  if (file.name) return file
+  const extension = clipboardExtension(file.type)
+  return new File([file], `clipboard-${Date.now()}-${index}.${extension}`, {
+    type: file.type || 'application/octet-stream',
+    lastModified: file.lastModified || Date.now(),
+  })
 }
 
 type MediaFieldProps = {
@@ -101,6 +118,24 @@ export function MediaField({
   function nestedItemIsVideo(item: NestedItem): boolean {
     const src = String(item.fileData ?? item.media_dir ?? '')
     return /^data:video\//i.test(src) || /\.(mp4|webm|mov|ogg)$/i.test(src)
+  }
+
+  async function handlePaste(event: ClipboardEvent<HTMLDivElement>) {
+    const clipboardData = event.clipboardData
+    if (!clipboardData) return
+
+    let files = Array.from(clipboardData.files ?? [])
+    if (!files.length) {
+      for (const item of Array.from(clipboardData.items ?? [])) {
+        if (item.kind !== 'file') continue
+        const file = item.getAsFile()
+        if (file) files.push(file)
+      }
+    }
+
+    if (!files.length) return
+    event.preventDefault()
+    await addSelectedFiles(files.map((file, index) => prepareClipboardFile(file, index)))
   }
 
   function addUrlResource() {
@@ -211,7 +246,7 @@ export function MediaField({
   if (isSingle) {
     // 2 columnas: (1) controles actuales · (2) miniatura o placeholder `Camera`
     return (
-      <div className="field media-field media-field-single">
+      <div className="field media-field media-field-single" onPaste={(event) => { void handlePaste(event) }}>
         <span>{labelText}</span>
         <div className="media-single-grid">
           <div className="media-single-controls">
@@ -234,7 +269,7 @@ export function MediaField({
 
   // Campo de recurso anidado (múltiples recursos): lista + agregar
   return (
-    <div className={`field media-field${supportsCoverSelection ? ' media-field-cover-selection' : ''}`}>
+    <div className={`field media-field${supportsCoverSelection ? ' media-field-cover-selection' : ''}`} onPaste={(event) => { void handlePaste(event) }}>
       <span>{labelText} {supportsCoverSelection ? `(${nestedItems.length})` : ''}</span>
       {supportsCoverSelection ? <p className="media-cover-help">Agrega múltiples fotografías. La primera será la portada; marca con estrella cualquier otra para colocarla primero.</p> : null}
       {modes}
@@ -257,8 +292,8 @@ export function MediaField({
               index === 0 ? (
                 <span className="cover-badge"><Star size={12} /> Portada</span>
               ) : (
-                <button type="button" className="cover-select-button" title="Establecer portada" aria-label="Establecer portada" onClick={() => onSetCover?.(item)}>
-                  <Star size={14} /> <span>Establecer portada</span>
+                <button type="button" className="cover-select-button" title="Establecer como portada" aria-label="Establecer como portada" onClick={() => onSetCover?.(item)}>
+                  <Star size={14} /> <span>Establecer como portada</span>
                 </button>
               )
             ) : null}
