@@ -274,11 +274,11 @@ export function MediaField({
       {supportsCoverSelection ? <p className="media-cover-help">Agrega múltiples fotografías. La primera será la portada; marca con estrella cualquier otra para colocarla primero.</p> : null}
       {modes}
       {source}
-      <div className={`nested-list${supportsCoverSelection ? ' cover-grid' : ''}`}>
+      <div className="nested-list">
         {nestedItems.length ? nestedItems.map((item, index) => (
           <div
             key={String(item.id ?? String(item.media_dir))}
-            className={`nested-list-item${supportsCoverSelection ? ' cover-resource-item' : ''}${supportsCoverSelection && index === 0 ? ' is-cover' : ''}`}
+            className={`nested-list-item${supportsCoverSelection && index === 0 ? ' is-cover' : ''}`}
           >
             {item.media_dir ? (
               nestedItemIsVideo(item) ? (
