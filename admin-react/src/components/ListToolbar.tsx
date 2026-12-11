@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from 'react'
 import { Download, LayoutGrid, PlusIcon, Table, Upload, FileSpreadsheet } from 'lucide-react'
 import { ActionButton } from './ActionButton'
+import { formatCurrency } from '../lib/utils'
 import type { ColumnDefinition } from '../types'
 
 export type ViewMode = 'table' | 'cards'
@@ -45,6 +46,10 @@ type ListToolbarProps = {
   filterValues?: string[]
   filterValue?: string
   onFilterValueChange?: (value: string) => void
+  /** Precio máximo para productos. `null` = sin límite. */
+  priceMax?: number | null
+  maxPrice?: number
+  onPriceMaxChange?: (value: number | null) => void
   sort?: SortKey
   onSortChange?: (sort: SortKey) => void
 }
@@ -80,6 +85,9 @@ export function ListToolbar({
   filterValues = [],
   filterValue = 'all',
   onFilterValueChange,
+  priceMax = null,
+  maxPrice = 0,
+  onPriceMaxChange,
   sort = 'name_asc',
   onSortChange,
 }: ListToolbarProps) {
@@ -179,6 +187,23 @@ export function ListToolbar({
                 </select>
               ) : null}
             </>
+          ) : null}
+
+          {sectionKey === 'productos' ? (
+            <div className="price-filter">
+              <label className="block">
+                <span className="price-filter-label">Precio máximo: {formatCurrency(priceMax ?? maxPrice)}</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={maxPrice}
+                  step={1000}
+                  value={priceMax ?? maxPrice}
+                  onChange={(event) => onPriceMaxChange?.(Number(event.target.value))}
+                  aria-label="Filtrar por precio máximo"
+                />
+              </label>
+            </div>
           ) : null}
 
           {/* Ordenanza por columna de ESTA vista */}

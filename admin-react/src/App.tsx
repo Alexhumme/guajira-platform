@@ -126,6 +126,7 @@ export default function App() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'visible' | 'hidden'>('all')
   const [filterField, setFilterField] = useState('all')
   const [filterValue, setFilterValue] = useState('all')
+  const [priceMax, setPriceMax] = useState<number | null>(null)
   const [sort, setSort] = useState('name_asc')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -199,10 +200,24 @@ export default function App() {
   }
 
   const filteredRows = useMemo(() => {
-    const term = query.toLowerCase()
+    const term = query.toLowerCase().trim()
     let data = (rowsBySection[activeSection] ?? []).slice()
 
-    if (term) data = data.filter((row) => Object.values(row).some((value) => String(value).toLowerCase().includes(term)))
+    if (term) {
+      data = data.filter((row) => {
+        const searchableValues = Object.values(row).map((value) => String(value ?? '').toLowerCase())
+        if (activeSection === 'productos') {
+          searchableValues.push(
+            String(row.descripcion ?? '').toLowerCase(),
+            String(row.nombre ?? '').toLowerCase(),
+            String(row.miembro ?? '').toLowerCase(),
+            String(row.comunidad ?? '').toLowerCase(),
+            String(row.tipo_producto ?? '').toLowerCase(),
+          )
+        }
+        return searchableValues.some((value) => value.includes(term))
+      })
+    }
 
     if (statusFilter !== 'all') {
       data = data.filter((row) => (statusFilter === 'visible' ? isRowVisible(row) : !isRowVisible(row)))
@@ -213,16 +228,21 @@ export default function App() {
       data = data.filter((row) => String(row[filterField] ?? '').toLowerCase() === filterValue.toLowerCase())
     }
 
+    if (activeSection === 'productos' && priceMax !== null) {
+      data = data.filter((row) => (Number(row.precio) || 0) <= priceMax)
+    }
+
     data.sort((a, b) => applySort(a, b, sort))
 
     return data
-  }, [activeSection, query, rowsBySection, statusFilter, filterField, filterValue, sort])
+  }, [activeSection, query, rowsBySection, statusFilter, filterField, filterValue, priceMax, sort])
 
   // Filtros reiniciados al cambiar de sección
   useEffect(() => {
     setStatusFilter('all')
     setFilterField('all')
     setFilterValue('all')
+    setPriceMax(null)
     setSort('name_asc')
   }, [activeSection])
 
@@ -241,8 +261,17 @@ export default function App() {
 
   // Campos por los que se puede filtrar: columnas de ESTA vista con pocos valores distintos.
   const filterableFields = useMemo(() => {
-    return currentSection.columns.filter((column) => isFilterableColumn(column.key, sectionRows))
-  }, [currentSection.columns, sectionRows])
+    const columns = currentSection.key === 'productos'
+      ? [
+          ...currentSection.columns,
+          { key: 'comunidad', label: 'Comunidad' },
+          { key: 'miembro', label: 'Miembro' },
+        ]
+      : currentSection.columns
+    return columns
+      .filter((column, index, list) => list.findIndex((candidate) => candidate.key === column.key) === index)
+      .filter((column) => isFilterableColumn(column.key, sectionRows))
+  }, [currentSection.columns, currentSection.key, sectionRows])
 
   // Valores disponibles para `filterField`.
   const filterValues = useMemo(() => {
@@ -254,6 +283,11 @@ export default function App() {
     }
     return Array.from(set).sort((a, b) => a.localeCompare(b))
   }, [sectionRows, filterField])
+
+  const maxPrice = useMemo(() => {
+    if (currentSection.key !== 'productos') return 0
+    return Math.max(0, ...sectionRows.map((row) => Number(row.precio) || 0))
+  }, [currentSection.key, sectionRows])
 
   const visibleCount = useMemo(() => sectionRows.filter(isRowVisible).length, [sectionRows])
 
@@ -277,7 +311,7 @@ export default function App() {
 
   useEffect(() => {
     setPage(1)
-  }, [query, activeSection, statusFilter, filterField, filterValue, sort])
+  }, [query, activeSection, statusFilter, filterField, filterValue, priceMax, sort])
 
   function openCreateModal() {
     openCreateModalFor(currentSection)
@@ -875,6 +909,9 @@ export default function App() {
             filterValues={filterValues}
             filterValue={filterValue}
             onFilterValueChange={setFilterValue}
+            priceMax={priceMax}
+            maxPrice={maxPrice}
+            onPriceMaxChange={setPriceMax}
             sort={sort}
             onSortChange={setSort}
           />
